@@ -232,6 +232,16 @@
   font-weight: 700;
 }
 
+.responsaveis-pendentes {
+  margin: 0;
+  padding: 1rem;
+  border: 1px dashed var(--p-linha);
+  border-radius: 8px;
+  color: var(--p-suave);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
 .dados-grade {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

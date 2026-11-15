@@ -14,7 +14,7 @@
     </form>
 
     <div class="site-header__actions">
-      <a routerLink="/cadastro-user" class="btn btn--outline btn--create-ad" aria-label="Criar novo anúncio">
+      <a routerLink="/cadastro/anuncio" class="btn btn--outline btn--create-ad" aria-label="Criar novo anúncio">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
         </svg>
@@ -56,7 +56,7 @@
                     <span class="ad-card__seller-name">{{ ad.op }}</span>
                     <span class="ad-card__time">{{ ad.time }}</span>
                   </div>
-                  <a class="btn btn--primary ad-card__link" [routerLink]="['/ad-detail', ad.id]">
+                  <a class="btn btn--primary ad-card__link" [routerLink]="['./ad-detail', ad.id]">
                     Ver anúncio
                   </a>
                 </div>

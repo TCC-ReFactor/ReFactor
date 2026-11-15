@@ -37,9 +37,16 @@ export class Perfil implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    const responsibleId = this.authService.getResponsibleId();
+    if (responsibleId === null) {
+      this.errorMessage = "Não foi possível identificar o responsável. Entre novamente na sua conta.";
+      this.isLoading = false;
+      return;
+    }
+
     forkJoin({
-      profile: this.accountService.getMyProfile(),
-      ads: this.accountService.getMyAds(),
+      profile: this.accountService.getMyProfile(responsibleId),
+      ads: this.accountService.getMyAds(responsibleId),
     }).subscribe({
       next: (result: { profile: UserProfile; ads: UserAd[] }) => {
         const { profile, ads } = result;

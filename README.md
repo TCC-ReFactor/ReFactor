@@ -70,6 +70,10 @@ http://localhost:4200/
 
 A aplicação recarrega automaticamente sempre que algum arquivo do código-fonte é modificado.
 
+## Fluxo de cadastro, autenticação e perfil
+
+Para entender a ligação entre os componentes Angular, serviços, rotas HTTP e controllers da API, consulte a [documentação do fluxo de cadastro e autenticação](./docs/cadastro-autenticacao-perfil.md).
+
 ## Scaffolding de código
 
 O Angular CLI inclui ferramentas de scaffolding de código. Para gerar um novo componente, execute:

@@ -9,8 +9,10 @@ import { Perfil } from "./perfil";
 describe("Perfil", () => {
   let component: Perfil;
   let fixture: ComponentFixture<Perfil>;
+  let requestedIds: number[];
 
   beforeEach(async () => {
+    requestedIds = [];
     await TestBed.configureTestingModule({
       imports: [Perfil],
       providers: [
@@ -18,19 +20,27 @@ describe("Perfil", () => {
         {
           provide: AccountService,
           useValue: {
-            getMyProfile: () => of({ login: "usuario-teste" }),
-            getMyAds: () =>
-              of([
+            getMyProfile: (id: number) => {
+              requestedIds.push(id);
+              return of({ id, login: "usuario-teste", nome: "Usuário teste" });
+            },
+            getMyAds: (id: number) => {
+              requestedIds.push(id);
+              return of([
                 {
                   id: "anuncio-teste",
                   title: "Notebook de teste",
                   description: "Anúncio para validar a edição.",
                   price: 1200,
                 },
-              ]),
+              ]);
+            },
           },
         },
-        { provide: AuthService, useValue: { logout: () => undefined } },
+        {
+          provide: AuthService,
+          useValue: { logout: () => undefined, getResponsibleId: () => 15 },
+        },
       ],
     }).compileComponents();
 
@@ -63,5 +73,11 @@ describe("Perfil", () => {
     expect(editLink).toBeTruthy();
     expect(editLink.textContent).toContain("Editar anúncio");
     expect(editLink.getAttribute("href")).toBe("/anuncios/anuncio-teste/editar");
+  });
+
+  it("requests profile and ads using the logged-in responsible ID", () => {
+    fixture.detectChanges();
+
+    expect(requestedIds).toEqual([15, 15]);
   });
 });

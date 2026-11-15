@@ -22,7 +22,11 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Client
   },
   {
-    path: 'anuncios/:id',
+    path: 'cadastro/anuncio',
+    renderMode: RenderMode.Client
+  },
+  {
+    path: 'ad-detail/:id',
     renderMode: RenderMode.Client
   },
   {

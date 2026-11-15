@@ -60,8 +60,8 @@
       <h2 class="perfil-nome" id="profile-title">
         {{ profile?.nome || profile?.login || "Meu perfil" }}
       </h2>
-      @if (profile?.nome && profile?.login) {
-        <p class="perfil-cargo">{{ profile?.login }}</p>
+      @if (profile?.cargo) {
+        <p class="perfil-cargo">{{ profile?.cargo }}</p>
       }
     </section>
 
@@ -94,6 +94,18 @@
             }
           </dl>
         </section>
+
+        @if (profile.is_admin) {
+          <section class="perfil-bloco" aria-labelledby="titulo-responsaveis">
+            <h2 class="perfil-bloco__titulo" id="titulo-responsaveis">
+              Responsáveis da organização
+            </h2>
+            <p class="responsaveis-pendentes">
+              A gestão de responsáveis, permissões e status ficará disponível quando a API fornecer os dados e
+              operações necessários.
+            </p>
+          </section>
+        }
 
         <section class="perfil-bloco" aria-labelledby="titulo-historico">
           <h2 class="perfil-bloco__titulo" id="titulo-historico">Resumo</h2>

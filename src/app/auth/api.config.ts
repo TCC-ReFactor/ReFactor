@@ -4,21 +4,25 @@ export interface ApiConfig {
   baseUrl: string;
   endpoints: {
     login: string;
-    currentProfile: string;
-    currentAds: string;
+    profileById: string;
+    adsByResponsibleId: string;
     adById: string;
+    createOrganization: string;
+    createAccount: string;
   };
 }
 
 export const API_CONFIG = new InjectionToken<ApiConfig>("API_CONFIG", {
   providedIn: "root",
   factory: () => ({
-    baseUrl: "https://refact-api-gteq.onrender.com/api",
+    baseUrl: "https://refact-api-gteq.onrender.com/api", //"http://127.0.0.1:3307/api",
     endpoints: {
       login: "/logInto",
-      currentProfile: "/perfil/me",
-      currentAds: "/anuncios/me",
+      profileById: "/profile",
+      adsByResponsibleId: "/announcementsPage",
       adById: "/anuncios",
+      createOrganization: "/createOrg",
+      createAccount: "/createAccount",
     },
   }),
 });

@@ -43,7 +43,9 @@ export class Login {
       error: (error: unknown) => {
         console.error("Erro ao realizar login:", error);
         this.errorMessage =
-          "Não foi possível realizar o login. Verifique o login e a senha e tente novamente.";
+          error instanceof Error && error.message.startsWith("A API autenticou, mas")
+            ? error.message
+            : "Não foi possível realizar o login. Verifique o login e a senha e tente novamente.";
         this.isSubmitting = false;
       },
     });

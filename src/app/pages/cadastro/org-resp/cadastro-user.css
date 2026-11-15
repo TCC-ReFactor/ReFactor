@@ -486,7 +486,7 @@ h1, h2, h3 {
 }
 
 .login-form-row--location {
-  grid-template-columns: minmax(0, 1fr) minmax(4.25rem, 0.28fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .login-form-row--address {

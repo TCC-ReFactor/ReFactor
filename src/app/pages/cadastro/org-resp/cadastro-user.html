@@ -12,30 +12,37 @@
                             aria-current="page">Cadastro</span>
                     </div>
 
-                    @if (currentStep === 1) {
-                    <form class="login-form" aria-label="Cadastro de organização" novalidate
-                        (submit)="$event.preventDefault()">
+                    @if (registrationComplete) {
+                    <div class="login-form" role="status">
+                        <h1>Cadastro concluído</h1>
+                        <p>A organização e o responsável foram cadastrados.</p>
+                        <a class="btn btn-primary" routerLink="/login">Ir para o login</a>
+                    </div>
+                    } @else if (currentStep === 1) {
+                    <form class="login-form" aria-label="Cadastro de organização"
+                        (ngSubmit)="goToStep(2)">
                         <input class="login-input" type="text" name="razaoSocial" [(ngModel)]="organization.razaoSocial"
-                            placeholder="Razão Social"
+                            placeholder="Razão Social" required maxlength="45"
                             aria-label="Razão Social" autocomplete="organization" />
                         <input class="login-input" type="text" name="nomeFantasia" [(ngModel)]="organization.nomeFantasia"
-                            placeholder="Nome Fantasia"
+                            placeholder="Nome Fantasia" required maxlength="45"
                             aria-label="Nome Fantasia" />
                         <input class="login-input" type="text" name="cnpj" [(ngModel)]="organization.cnpj"
-                            placeholder="CNPJ" aria-label="CNPJ" autocomplete="off" />
+                            placeholder="CNPJ" aria-label="CNPJ" autocomplete="off" required maxlength="18"
+                            inputmode="numeric" />
                         <input class="login-input" type="text" name="ramoAtuacao" [(ngModel)]="organization.ramoAtuacao"
-                            placeholder="Ramo de Atuação"
+                            placeholder="Ramo de Atuação" required maxlength="45"
                             aria-label="Ramo de Atuação" />
                         <input class="login-input" type="email" name="email" [(ngModel)]="organization.email"
-                            placeholder="E-mail"
+                            placeholder="E-mail" required maxlength="45"
                             aria-label="E-mail" autocomplete="email" />
 
                         <div class="login-form-row login-form-row--phone">
                             <input class="login-input" type="tel" name="ddd" [(ngModel)]="organization.ddd"
-                                placeholder="DDD"
+                                placeholder="DDD" required maxlength="2"
                                 aria-label="DDD" autocomplete="tel-area-code" />
                             <input class="login-input" type="tel" name="telefone" [(ngModel)]="organization.telefone"
-                                placeholder="Telefone"
+                                placeholder="Telefone" required maxlength="15"
                                 aria-label="Telefone" autocomplete="tel-national" />
                         </div>
 
@@ -43,34 +50,33 @@
                             <legend class="visually-hidden">Tipo de organização</legend>
                             <label class="login-checkbox-row">
                                 Matriz
-                                <input type="checkbox" name="matriz" [(ngModel)]="organization.matriz" />
+                                <input type="radio" name="tipo" value="Matriz" [(ngModel)]="organization.tipo"
+                                    required />
                             </label>
                             <label class="login-checkbox-row">
                                 Filial
-                                <input type="checkbox" name="filial" [(ngModel)]="organization.filial" />
+                                <input type="radio" name="tipo" value="Filial" [(ngModel)]="organization.tipo"
+                                    required />
                             </label>
                         </fieldset>
 
                         <div class="login-form-row login-form-row--address">
                             <input class="login-input" type="text" name="logradouro"
-                                [(ngModel)]="organization.logradouro" placeholder="Logradouro"
+                                [(ngModel)]="organization.logradouro" placeholder="Logradouro" required maxlength="45"
                                 aria-label="Logradouro" autocomplete="address-line1" />
                             <input class="login-input" type="text" name="numero" [(ngModel)]="organization.numero"
-                                placeholder="Número"
+                                placeholder="Número" required maxlength="6"
                                 aria-label="Número" autocomplete="address-line2" />
                         </div>
                         <input class="login-input" type="text" name="bairro" [(ngModel)]="organization.bairro"
-                            placeholder="Bairro"
+                            placeholder="Bairro" required maxlength="45"
                             aria-label="Bairro" />
                         <div class="login-form-row login-form-row--location">
-                            <input class="login-input" type="text" name="cidade"
-                                [(ngModel)]="organization.cidade" placeholder="Cidade"
-                                aria-label="Cidade" autocomplete="address-level2" />
                             <input class="login-input" type="text" name="uf" [(ngModel)]="organization.uf"
-                                placeholder="UF"
+                                placeholder="UF" required maxlength="2"
                                 aria-label="UF" autocomplete="address-level1" />
                             <input class="login-input" type="text" name="cep" [(ngModel)]="organization.cep"
-                                placeholder="CEP"
+                                placeholder="CEP" required
                                 aria-label="CEP" autocomplete="postal-code" inputmode="numeric" maxlength="9"
                                 (blur)="lookupAddressByCep()" />
                         </div>
@@ -83,32 +89,39 @@
                         }
 
                         <div class="login-form-footer login-form-footer--end">
-                            <button class="btn btn-primary" type="button"
-                                (click)="goToStep(2)">Avançar</button>
+                            <button class="btn btn-primary" type="submit">Avançar</button>
                         </div>
+                        @if (submitError) {
+                        <p class="cep-lookup-feedback cep-lookup-feedback--error" role="alert">{{ submitError }}</p>
+                        }
                     </form>
                     } @else {
-                    <form class="login-form" aria-label="Cadastro de responsável" novalidate
-                        (submit)="$event.preventDefault()">
+                    <form class="login-form" aria-label="Cadastro de responsável"
+                        (ngSubmit)="createResponsibleAccount()">
                         <input class="login-input" type="text" name="nomeResponsavel" [(ngModel)]="responsible.nome"
-                            placeholder="Nome"
+                            placeholder="Nome" required
                             aria-label="Nome do responsável" autocomplete="name" />
                         <input class="login-input" type="text" name="inscricaoFederal"
                             [(ngModel)]="responsible.inscricaoFederal"
-                            placeholder="Inscrição Federal" aria-label="Inscrição Federal" />
+                            placeholder="Inscrição Federal" aria-label="Inscrição Federal" required />
                         <input class="login-input" type="text" name="cargo" [(ngModel)]="responsible.cargo"
-                            placeholder="Cargo" aria-label="Cargo" />
+                            placeholder="Cargo" aria-label="Cargo" required />
                         <input class="login-input" type="text" name="login" [(ngModel)]="responsible.login"
-                            aria-label="Login" autocomplete="username" />
+                            placeholder="Login" aria-label="Login" autocomplete="username" required />
                         <input class="login-input" type="password" name="senha" [(ngModel)]="responsible.senha"
-                            placeholder="Senha"
+                            placeholder="Senha" required
                             aria-label="Senha" autocomplete="new-password" />
 
                         <div class="login-form-footer login-form-footer--between">
                             <button class="btn btn-primary" type="button"
                                 (click)="goToStep(1)">Voltar</button>
-                            <button class="btn btn-primary" type="button">Cadastrar</button>
+                            <button class="btn btn-primary" type="submit" [disabled]="isSubmitting">
+                                {{ isSubmitting ? "Cadastrando..." : "Cadastrar" }}
+                            </button>
                         </div>
+                        @if (submitError) {
+                        <p class="cep-lookup-feedback cep-lookup-feedback--error" role="alert">{{ submitError }}</p>
+                        }
                     </form>
                     }
 

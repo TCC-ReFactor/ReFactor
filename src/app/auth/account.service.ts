@@ -1,12 +1,18 @@
 import { HttpClient } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
-import { Observable } from "rxjs";
+import { map, Observable } from "rxjs";
 import { API_CONFIG, apiUrl } from "./api.config";
+import { AuthService } from "./auth.service";
 
 export interface UserProfile {
-  login: string;
+  id: number;
+  login?: string;
   nome?: string;
+  cargo?: string;
+  inscricao_federal?: string;
+  ativo?: boolean;
   email?: string;
+  is_admin?: boolean;
 }
 
 export interface UserAd {
@@ -22,21 +28,53 @@ export type UpdateAdRequest = Pick<
   "title" | "description" | "price" | "condition"
 >;
 
+interface ProfileResponse {
+  result: Omit<UserProfile, "login">;
+}
+
+interface ApiAnnouncement {
+  id: string | number;
+  titulo: string;
+  descricao: string;
+  ad_status?: string;
+  dt_hr?: string;
+}
+
 @Injectable({ providedIn: "root" })
 export class AccountService {
   private readonly http = inject(HttpClient);
   private readonly apiConfig = inject(API_CONFIG);
+  private readonly authService = inject(AuthService);
 
-  getMyProfile(): Observable<UserProfile> {
-    return this.http.get<UserProfile>(
-      apiUrl(this.apiConfig, this.apiConfig.endpoints.currentProfile),
-    );
+  getMyProfile(responsibleId: number): Observable<UserProfile> {
+    const endpoint = this.apiConfig.endpoints.profileById.replace(/\/$/, "");
+    return this.http
+      .get<ProfileResponse>(
+        apiUrl(this.apiConfig, `${endpoint}/${encodeURIComponent(responsibleId)}`),
+      )
+      .pipe(
+        map(({ result }) => ({
+          ...result,
+          login: this.authService.getLogin() ?? undefined,
+        })),
+      );
   }
 
-  getMyAds(): Observable<UserAd[]> {
-    return this.http.get<UserAd[]>(
-      apiUrl(this.apiConfig, this.apiConfig.endpoints.currentAds),
-    );
+  getMyAds(responsibleId: number): Observable<UserAd[]> {
+    const endpoint = this.apiConfig.endpoints.adsByResponsibleId.replace(/\/$/, "");
+    return this.http
+      .get<ApiAnnouncement[]>(
+        apiUrl(this.apiConfig, `${endpoint}/${encodeURIComponent(responsibleId)}`),
+      )
+      .pipe(
+        map((announcements: ApiAnnouncement[]) =>
+          announcements.map((announcement) => ({
+            id: announcement.id,
+            title: announcement.titulo,
+            description: announcement.descricao,
+          })),
+        ),
+      );
   }
 
   getMyAd(id: string): Observable<UserAd> {
