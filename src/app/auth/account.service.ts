@@ -40,6 +40,13 @@ interface ApiAnnouncement {
   dt_hr?: string;
 }
 
+/** Formato tolerante: a API pode responder em português, em inglês ou dentro de `result`. */
+type ApiAdPayload = Partial<UserAd> &
+  Partial<ApiAnnouncement> & {
+    preco?: number | string;
+    condicao?: string;
+  };
+
 @Injectable({ providedIn: "root" })
 export class AccountService {
   private readonly http = inject(HttpClient);
@@ -78,11 +85,36 @@ export class AccountService {
   }
 
   getMyAd(id: string): Observable<UserAd> {
-    return this.http.get<UserAd>(this.adUrl(id));
+    return this.http
+      .get<ApiAdPayload | { result: ApiAdPayload }>(this.adUrl(id))
+      .pipe(map((response) => this.toUserAd(response, id)));
   }
 
   updateMyAd(id: string, changes: UpdateAdRequest): Observable<UserAd> {
-    return this.http.put<UserAd>(this.adUrl(id), changes);
+    return this.http
+      .put<ApiAdPayload | { result: ApiAdPayload } | null>(this.adUrl(id), changes)
+      .pipe(map((response) => (response ? this.toUserAd(response, id, changes) : { id, ...changes })));
+  }
+
+  private toUserAd(
+    response: ApiAdPayload | { result: ApiAdPayload },
+    id: string,
+    fallback?: UpdateAdRequest,
+  ): UserAd {
+    const ad: ApiAdPayload =
+      "result" in response && response.result && typeof response.result === "object"
+        ? response.result
+        : (response as ApiAdPayload);
+    const rawPrice = ad.price ?? ad.preco ?? fallback?.price;
+    const price = rawPrice === undefined || rawPrice === null || rawPrice === "" ? undefined : Number(rawPrice);
+
+    return {
+      id: ad.id ?? id,
+      title: ad.title ?? ad.titulo ?? fallback?.title ?? "",
+      description: ad.description ?? ad.descricao ?? fallback?.description ?? "",
+      price: Number.isFinite(price) ? price : undefined,
+      condition: ad.condition ?? ad.condicao ?? fallback?.condition ?? "",
+    };
   }
 
   private adUrl(id: string): string {

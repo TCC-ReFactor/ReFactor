@@ -1,49 +1,156 @@
-<main class="edit-page">
-  <a class="back-link" routerLink="/perfil">Voltar ao meu perfil</a>
-  <h1>Editar anúncio</h1>
+<div class="editar">
+  <header class="editar-header">
+    <a class="editar-header__voltar" routerLink="/perfil" aria-label="Voltar ao meu perfil">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M15 5 8 12l7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+          stroke-linejoin="round" />
+      </svg>
+    </a>
+    <h1 class="editar-header__titulo">Editar anúncio</h1>
+  </header>
 
-  @if (isLoading) {
-    <p role="status">Carregando anúncio...</p>
-  } @else if (errorMessage && !ad) {
-    <p class="edit-error" role="alert">{{ errorMessage }}</p>
-  } @else if (ad) {
-    <form class="edit-form" (ngSubmit)="save()">
-      <label>
-        Título
-        <input name="title" [(ngModel)]="ad.title" required />
-      </label>
+  <main class="editar-main">
+    @if (isLoading) {
+      <section class="editar-status" role="status">
+        <span class="editar-spinner" aria-hidden="true"></span>
+        <p>Carregando anúncio...</p>
+      </section>
+    } @else if (errorMessage && !ad) {
+      <section class="editar-status editar-status--erro" role="alert">
+        <h2>Algo deu errado</h2>
+        <p>{{ errorMessage }}</p>
+        <div class="editar-status__acoes">
+          <button class="btn btn--secundario" type="button" (click)="load()">Tentar novamente</button>
+          <a class="btn btn--primario" routerLink="/perfil">Voltar ao perfil</a>
+        </div>
+      </section>
+    } @else if (ad) {
+      <div class="editar-intro">
+        <p class="editar-intro__rotulo">Anúncio #{{ ad.id }}</p>
+        <h2 class="editar-intro__titulo">Atualize as informações do seu anúncio</h2>
+        <p class="editar-intro__texto">As alterações ficam visíveis para todos assim que você salvar.</p>
+      </div>
 
-      <label>
-        Descrição
-        <textarea name="description" [(ngModel)]="ad.description" required></textarea>
-      </label>
+      <div class="editar-grid">
+        <form class="editar-card" #editForm="ngForm" (ngSubmit)="save(editForm)" novalidate>
+          <div class="campo">
+            <label class="campo__rotulo" for="ad-title">Título <span aria-hidden="true">*</span></label>
+            <input id="ad-title" class="campo__input" name="title" #title="ngModel"
+              [(ngModel)]="ad.title" (ngModelChange)="markChanged()" required minlength="3"
+              [maxlength]="tituloMax" placeholder="Ex.: Notebook Dell Inspiron 15"
+              [class.campo__input--erro]="title.invalid && title.touched"
+              aria-describedby="ad-title-ajuda" />
+            <div class="campo__rodape" id="ad-title-ajuda">
+              @if (title.invalid && title.touched) {
+                <span class="campo__erro">Informe um título com pelo menos 3 caracteres.</span>
+              } @else {
+                <span>Seja claro e direto.</span>
+              }
+              <span class="campo__contador">{{ ad.title.length || 0 }}/{{ tituloMax }}</span>
+            </div>
+          </div>
 
-      <label>
-        Preço
-        <input
-          name="price"
-          type="number"
-          min="0"
-          step="0.01"
-          [(ngModel)]="ad.price"
-        />
-      </label>
+          <div class="campo">
+            <label class="campo__rotulo" for="ad-description">Descrição <span aria-hidden="true">*</span></label>
+            <textarea id="ad-description" class="campo__input campo__input--area" name="description"
+              #description="ngModel" [(ngModel)]="ad.description" (ngModelChange)="markChanged()"
+              required minlength="10" [maxlength]="descricaoMax"
+              placeholder="Descreva o estado, especificações e o que acompanha o item."
+              [class.campo__input--erro]="description.invalid && description.touched"
+              aria-describedby="ad-description-ajuda"></textarea>
+            <div class="campo__rodape" id="ad-description-ajuda">
+              @if (description.invalid && description.touched) {
+                <span class="campo__erro">A descrição precisa ter pelo menos 10 caracteres.</span>
+              } @else {
+                <span>Detalhes ajudam a atrair interessados.</span>
+              }
+              <span class="campo__contador">{{ ad.description.length || 0 }}/{{ descricaoMax }}</span>
+            </div>
+          </div>
 
-      <label>
-        Condição
-        <input name="condition" [(ngModel)]="ad.condition" />
-      </label>
+          <div class="campo-linha">
+            <div class="campo">
+              <label class="campo__rotulo" for="ad-price">Preço</label>
+              <div class="campo__prefixo" [class.campo__input--erro]="price.invalid && price.touched">
+                <span aria-hidden="true">R$</span>
+                <input id="ad-price" name="price" type="number" inputmode="decimal" min="0" step="0.01"
+                  #price="ngModel" [(ngModel)]="ad.price" (ngModelChange)="markChanged()" placeholder="0,00" />
+              </div>
+              <div class="campo__rodape">
+                @if (price.invalid && price.touched) {
+                  <span class="campo__erro">Informe um valor válido.</span>
+                } @else {
+                  <span>Deixe em branco para doação.</span>
+                }
+              </div>
+            </div>
 
-      @if (errorMessage) {
-        <p class="edit-error" role="alert">{{ errorMessage }}</p>
-      }
-      @if (saved) {
-        <p class="edit-success" role="status">Anúncio atualizado.</p>
-      }
+            <div class="campo">
+              <label class="campo__rotulo" for="ad-condition">Condição</label>
+              <select id="ad-condition" class="campo__input campo__select" name="condition"
+                [(ngModel)]="ad.condition" (ngModelChange)="markChanged()">
+                <option value="">Selecione</option>
+                @for (opcao of conditionOptions; track opcao.value) {
+                  <option [value]="opcao.value">{{ opcao.label }}</option>
+                }
+              </select>
+            </div>
+          </div>
 
-      <button type="submit" [disabled]="isSaving">
-        {{ isSaving ? "Salvando..." : "Salvar alterações" }}
-      </button>
-    </form>
-  }
-</main>
+          @if (errorMessage) {
+            <p class="aviso aviso--erro" role="alert">{{ errorMessage }}</p>
+          }
+          @if (saved) {
+            <p class="aviso aviso--sucesso" role="status">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              Anúncio atualizado com sucesso.
+              <a routerLink="/perfil">Ver no perfil</a>
+            </p>
+          }
+
+          <div class="editar-acoes">
+            <button class="btn btn--fantasma" type="button" (click)="cancel()">Cancelar</button>
+            <button class="btn btn--secundario" type="button" (click)="discard(editForm)"
+              [disabled]="!hasChanges || isSaving">Desfazer alterações</button>
+            <button class="btn btn--primario" type="submit" [disabled]="!hasChanges || isSaving">
+              @if (isSaving) {
+                <span class="editar-spinner editar-spinner--botao" aria-hidden="true"></span>
+                Salvando...
+              } @else {
+                Salvar alterações
+              }
+            </button>
+          </div>
+        </form>
+
+        <aside class="preview" aria-label="Pré-visualização do anúncio">
+          <p class="preview__rotulo">Pré-visualização</p>
+          <article class="preview-card">
+            <div class="preview-card__imagem" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.5" />
+                <path d="m3 16 5-5 4 4 3-3 6 6" stroke="currentColor" stroke-width="1.5"
+                  stroke-linejoin="round" />
+                <circle cx="16" cy="9" r="1.5" stroke="currentColor" stroke-width="1.5" />
+              </svg>
+            </div>
+            <div class="preview-card__corpo">
+              <span class="preview-card__tag">{{ conditionLabel }}</span>
+              <h3 class="preview-card__titulo">{{ ad.title || "Título do anúncio" }}</h3>
+              <p class="preview-card__descricao">{{ ad.description || "A descrição aparecerá aqui." }}</p>
+              <p class="preview-card__preco">
+                {{ precoFormatado }}
+              </p>
+            </div>
+          </article>
+          @if (hasChanges) {
+            <p class="preview__pendente">Você tem alterações não salvas.</p>
+          }
+        </aside>
+      </div>
+    }
+  </main>
+</div>
