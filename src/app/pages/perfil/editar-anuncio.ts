@@ -14,6 +14,7 @@ import {
   itemValido,
   novoComponente,
   novoItem,
+  problemasDoLote,
   rotulo,
 } from "../../anuncio/anuncio.model";
 import { AnuncioCampos } from "../../anuncio/campos/anuncio-campos";
@@ -199,28 +200,9 @@ export class EditarAnuncio implements OnInit {
     if (!ad.condicao) p.push({ texto: "Condição do anúncio", aba: "anuncio" });
     if (ad.descricao.trim().length < 10) p.push({ texto: "Descrição do anúncio", aba: "anuncio" });
 
-    if (ad.lote.titulo.trim().length < 3) p.push({ texto: "Título do lote", aba: "lote" });
-    if (!ad.lote.condicao) p.push({ texto: "Condição do lote", aba: "lote" });
-
-    if (!ad.lote.itens.length) p.push({ texto: "O lote precisa de pelo menos um item", aba: "itens" });
-
-    ad.lote.itens.forEach((item, i) => {
-      const nome = `Item ${i + 1}`;
-      if (!itemValido(item)) p.push({ texto: `${nome}: campos obrigatórios`, aba: "itens", item });
-      if (!item.componentes.length) {
-        p.push({ texto: `${nome}: precisa de pelo menos um componente`, aba: "itens", item });
-      }
-      item.componentes.forEach((c, j) => {
-        if (!componenteValido(c)) {
-          p.push({
-            texto: `${nome}, componente ${j + 1}: campos obrigatórios`,
-            aba: "itens",
-            item,
-            componente: c,
-          });
-        }
-      });
-    });
+    for (const problema of problemasDoLote(ad.lote)) {
+      p.push({ ...problema, aba: problema.parte === "lote" ? "lote" : "itens" });
+    }
     return p;
   }
 

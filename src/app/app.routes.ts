@@ -22,8 +22,9 @@ const privateRoutes: Routes = [
       { path: 'perfil', component: Perfil },
       { path: 'cadastro/anuncio', loadComponent: () => import('./pages/cadastro/anuncio/anuncio').then((m) => m.Anuncio) },
       { path: 'cadastro/lote', loadComponent: () => import('./pages/cadastro/lote/lote').then((m) => m.Lote) },
-      { path: 'cadastro/item', loadComponent: () => import('./pages/cadastro/item/item').then((m) => m.Item) },
-      { path: 'cadastro/componente', loadComponent: () => import('./pages/cadastro/componente/componente').then((m) => m.Componente) },
+      // Itens e componentes agora ficam na mesma página do lote
+      { path: 'cadastro/item', redirectTo: '/cadastro/lote' },
+      { path: 'cadastro/componente', redirectTo: '/cadastro/lote' },
       { path: 'anuncios/:id/editar', loadComponent: () => import('./pages/perfil/editar-anuncio').then((m) => m.EditarAnuncio) },
       { path: 'feed', component: Feed },
       { path: 'ad-detail/:id', component: AdDetail }

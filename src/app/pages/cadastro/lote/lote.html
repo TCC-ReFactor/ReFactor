@@ -1,5 +1,6 @@
-<app-cadastro-layout titulo="Cadastro de Lote" voltar="/cadastro/anuncio" [etapa]="1">
-  <form class="formulario" #form="ngForm" (ngSubmit)="avancar(form)" novalidate>
+<app-cadastro-layout titulo="Cadastro do Lote" voltar="/cadastro/anuncio" [etapa]="etapaAtual()"
+  [feitas]="feitas()" [navegavel]="true" (irPara)="irParaEtapa($event)">
+  <form class="formulario formulario--largo" #form="ngForm" (ngSubmit)="salvar(form)" novalidate>
     @if (semAnuncio) {
       <p class="aviso aviso--info">
         Você ainda não preencheu os dados do anúncio.
@@ -7,15 +8,150 @@
       </p>
     }
 
-    <app-lote-campos chave="lote" [dados]="dados" (mudou)="sincronizar()" />
+    <!-- 1. LOTE -->
+    <section class="secao" id="secao-lote" aria-labelledby="titulo-lote">
+      <header class="secao__cabeca">
+        <span class="secao__numero" [class.is-ok]="feitas()[0]">1</span>
+        <div>
+          <h2 class="secao__titulo" id="titulo-lote">Lote</h2>
+          <p class="secao__texto">Dados gerais do conjunto de equipamentos.</p>
+        </div>
+      </header>
+      <div class="secao__corpo">
+        <app-lote-campos chave="lote" [dados]="lote" (mudou)="mudou()" />
+      </div>
+    </section>
 
-    @if (form.submitted && form.invalid) {
-      <p class="aviso aviso--erro" role="alert">Preencha os campos obrigatórios para avançar.</p>
+    <!-- 2. ITENS (cada um com seus 3. COMPONENTES) -->
+    <section class="secao" id="secao-itens" aria-labelledby="titulo-itens">
+      <header class="secao__cabeca">
+        <span class="secao__numero" [class.is-ok]="feitas()[1] && feitas()[2]">2</span>
+        <div>
+          <h2 class="secao__titulo" id="titulo-itens">Itens e componentes</h2>
+          <p class="secao__texto">Cada item do lote precisa de pelo menos um componente.</p>
+        </div>
+      </header>
+
+      <ol class="itens">
+        @for (item of lote.itens; track item; let i = $index) {
+          <li class="item" [id]="'item-' + chave(item)" [class.is-aberto]="aberto(item)"
+            [class.is-incompleto]="!itemCompleto(item)">
+            <div class="item__cabeca">
+              <button class="item__alternar" type="button" (click)="alternar(item)"
+                [attr.aria-expanded]="aberto(item)" [attr.aria-controls]="'item-corpo-' + chave(item)">
+                <span class="item__numero">{{ i + 1 }}</span>
+                <span class="item__texto">
+                  <strong>{{ descreverItem(item) }}</strong>
+                  <span>
+                    Qtd. {{ item.quantidade || 0 }} · {{ item.componentes.length }} componente(s)
+                    @if (!itemCompleto(item)) { · <em>incompleto</em> }
+                  </span>
+                </span>
+                <svg class="item__seta" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round" />
+                </svg>
+              </button>
+              <button class="icone icone--remover" type="button" (click)="removerItem(item)"
+                [attr.aria-label]="'Remover item ' + (i + 1)">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M5 7h14M10 7V5h4v2m-7 0 1 12h8l1-12" stroke="currentColor" stroke-width="1.7"
+                    stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="item__corpo" [id]="'item-corpo-' + chave(item)" [hidden]="!aberto(item)">
+              <app-item-campos [chave]="'item' + chave(item)" [dados]="item" (mudou)="mudou()" />
+
+              <div class="componentes" [id]="'componentes-' + chave(item)">
+                <div class="componentes__cabeca">
+                  <span class="secao__numero secao__numero--pequeno"
+                    [class.is-ok]="item.componentes.length && item.componentes.every(componenteValido)">3</span>
+                  <h3 class="componentes__titulo">Componentes do item {{ i + 1 }} ({{ item.componentes.length }})</h3>
+                </div>
+
+                @if (!item.componentes.length) {
+                  <p class="vazio vazio--erro">Adicione pelo menos um componente a este item.</p>
+                }
+
+                <ul class="componentes__lista">
+                  @for (c of item.componentes; track c; let j = $index) {
+                    <li class="componente" [id]="'componente-' + chave(c)" [class.is-aberto]="aberto(c)"
+                      [class.is-incompleto]="!componenteValido(c)">
+                      <div class="item__cabeca">
+                        <button class="item__alternar" type="button" (click)="alternar(c)"
+                          [attr.aria-expanded]="aberto(c)" [attr.aria-controls]="'comp-corpo-' + chave(c)">
+                          <span class="item__numero item__numero--sub">{{ i + 1 }}.{{ j + 1 }}</span>
+                          <span class="item__texto">
+                            <strong>{{ descreverComponente(c) }}</strong>
+                            <span>Qtd. {{ c.quantidade || 0 }}
+                              @if (!componenteValido(c)) { · <em>incompleto</em> }
+                            </span>
+                          </span>
+                          <svg class="item__seta" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                              stroke-linejoin="round" />
+                          </svg>
+                        </button>
+                        <button class="icone icone--remover" type="button" (click)="removerComponente(item, c)"
+                          [attr.aria-label]="'Remover componente ' + (i + 1) + '.' + (j + 1)">
+                          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M5 7h14M10 7V5h4v2m-7 0 1 12h8l1-12" stroke="currentColor"
+                              stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                          </svg>
+                        </button>
+                      </div>
+                      <div class="componente__corpo" [id]="'comp-corpo-' + chave(c)" [hidden]="!aberto(c)">
+                        <app-componente-campos [chave]="'comp' + chave(c)" [dados]="c" (mudou)="mudou()" />
+                      </div>
+                    </li>
+                  }
+                </ul>
+
+                <button class="adicionar adicionar--pequeno" type="button" (click)="adicionarComponente(item)">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                  </svg>
+                  Adicionar componente ao item {{ i + 1 }}
+                </button>
+              </div>
+            </div>
+          </li>
+        }
+      </ol>
+
+      @if (!lote.itens.length) {
+        <p class="vazio vazio--erro">O lote precisa de pelo menos um item.</p>
+      }
+
+      <button class="adicionar" type="button" (click)="adicionarItem()">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        Adicionar outro item ao lote
+      </button>
+    </section>
+
+    @if (problemas().length) {
+      <div class="aviso aviso--erro pendencias" role="alert">
+        <p>Revise antes de salvar:</p>
+        <ul>
+          @for (p of problemas(); track $index) {
+            <li><button type="button" (click)="irParaProblema(p)">{{ p.texto }}</button></li>
+          }
+        </ul>
+      </div>
+    }
+    @if (erro()) {
+      <p class="aviso aviso--erro" role="alert">{{ erro() }}</p>
     }
 
     <div class="acoes">
       <a class="botao" routerLink="/cadastro/anuncio">Voltar</a>
-      <button class="botao" type="submit">Avançar</button>
+      <button class="botao" type="submit" [disabled]="salvando()">
+        {{ salvando() ? 'Salvando...' : 'Salvar anúncio' }}
+      </button>
     </div>
   </form>
 </app-cadastro-layout>

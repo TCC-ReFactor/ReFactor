@@ -136,3 +136,46 @@ export function descreverComponente(c: ComponenteForm): string {
   const partes = [rotulo(TIPOS_COMPONENTE, c.tipo), c.marca, c.modelo].filter(Boolean);
   return partes.join(" · ") || "Componente sem nome";
 }
+
+/** Algo que impede salvar, com o item/componente onde está (para levar a pessoa até lá). */
+export interface ProblemaLote {
+  texto: string;
+  parte: "lote" | "itens";
+  item?: ItemForm;
+  componente?: ComponenteForm;
+}
+
+export function loteValido(lote: LoteForm): boolean {
+  return lote.titulo.trim().length >= 3 && Boolean(lote.condicao);
+}
+
+/** Regras do lote: dados do lote, pelo menos 1 item, e cada item com pelo menos 1 componente. */
+export function problemasDoLote(lote: LoteForm): ProblemaLote[] {
+  const p: ProblemaLote[] = [];
+  if (lote.titulo.trim().length < 3) p.push({ texto: "Título do lote", parte: "lote" });
+  if (!lote.condicao) p.push({ texto: "Condição do lote", parte: "lote" });
+  if (!lote.itens.length) p.push({ texto: "O lote precisa de pelo menos um item", parte: "itens" });
+
+  lote.itens.forEach((item, i) => {
+    const nome = `Item ${i + 1}`;
+    if (!itemValido(item)) p.push({ texto: `${nome}: campos obrigatórios`, parte: "itens", item });
+    if (!item.componentes.length) {
+      p.push({ texto: `${nome}: precisa de pelo menos um componente`, parte: "itens", item });
+    }
+    item.componentes.forEach((c, j) => {
+      if (!componenteValido(c)) {
+        p.push({ texto: `${nome}, componente ${j + 1}: campos obrigatórios`, parte: "itens", item, componente: c });
+      }
+    });
+  });
+  return p;
+}
+
+/** Situação de cada etapa (Lote, Itens, Componentes) para o stepper. */
+export function etapasDoLote(lote: LoteForm): [boolean, boolean, boolean] {
+  const itensOk = lote.itens.length > 0 && lote.itens.every(itemValido);
+  const componentesOk =
+    lote.itens.length > 0 &&
+    lote.itens.every((i) => i.componentes.length > 0 && i.componentes.every(componenteValido));
+  return [loteValido(lote), itensOk, componentesOk];
+}

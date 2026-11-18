@@ -1,0 +1,367 @@
+/* Página única: Lote + Itens + Componentes. Usa as variáveis --c-* do cadastro-layout. */
+
+.formulario--largo {
+  max-width: 860px;
+  gap: 2rem;
+}
+
+/* Evita que textos longos (nomes de itens) alarguem a página no celular */
+.formulario--largo > *,
+.secao,
+.itens > li,
+.componentes,
+.componentes__lista > li,
+.item__corpo,
+.componente__corpo {
+  min-width: 0;
+}
+
+/* SEÇÕES */
+.secao {
+  display: grid;
+  gap: 1.5rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--c-linha);
+  border-radius: var(--raio-lg, 18px);
+  background: var(--c-cartao);
+  box-shadow: 0 10px 30px -22px rgba(15, 58, 32, 0.45);
+  scroll-margin-top: 80px;
+}
+
+.secao__cabeca {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.secao__numero {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--c-header);
+  color: #fff;
+  font-family: var(--fonte-titulo, inherit);
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.secao__numero.is-ok {
+  background: var(--c-barra);
+  color: var(--verde-950);
+}
+
+.secao__numero--pequeno {
+  width: 32px;
+  height: 32px;
+  font-size: 0.95rem;
+}
+
+.secao__titulo {
+  margin: 0;
+  color: var(--c-rotulo);
+  font-family: var(--fonte-titulo, inherit);
+  font-size: 1.3rem;
+}
+
+.secao__texto {
+  margin: 0.2rem 0 0;
+  color: var(--c-suave);
+  font-size: 0.92rem;
+}
+
+/* ITENS */
+.itens,
+.componentes__lista {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item,
+.componente {
+  border: 1px solid var(--c-linha);
+  border-radius: var(--raio-md, 12px);
+  background: var(--c-cartao);
+  scroll-margin-top: 80px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.item.is-aberto {
+  border-color: var(--c-barra);
+  box-shadow: 0 8px 22px -16px rgba(15, 58, 32, 0.5);
+}
+
+.item.is-incompleto:not(.is-aberto),
+.componente.is-incompleto:not(.is-aberto) {
+  border-left: 4px solid #d98c8c;
+}
+
+.componente {
+  background: var(--c-conteudo);
+}
+
+.componente.is-aberto {
+  border-color: var(--c-barra);
+  background: var(--c-cartao);
+}
+
+.item__cabeca {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding-right: 0.6rem;
+}
+
+.item__alternar {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.9rem;
+  min-width: 0;
+  padding: 1rem 1.1rem;
+  border: 0;
+  border-radius: var(--raio-md, 12px);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.item__alternar:focus-visible,
+.icone:focus-visible,
+.pendencias button:focus-visible {
+  outline: 3px solid var(--verde-400);
+  outline-offset: 2px;
+}
+
+.item__numero {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--c-header);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.item__numero--sub {
+  background: color-mix(in srgb, var(--c-barra) 20%, transparent);
+  color: var(--c-rotulo);
+}
+
+.item__texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.item__texto strong {
+  display: block;
+  overflow: hidden;
+  color: var(--c-texto);
+  font-size: 1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item__texto span {
+  color: var(--c-suave);
+  font-size: 0.85rem;
+}
+
+.item__texto em {
+  color: #b42323;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.item__seta {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  color: var(--c-rotulo);
+  transition: transform 0.2s ease;
+}
+
+.is-aberto > .item__cabeca .item__seta {
+  transform: rotate(180deg);
+}
+
+.icone {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--raio-sm, 8px);
+  background: transparent;
+  color: var(--c-suave);
+  cursor: pointer;
+}
+
+.icone--remover:hover {
+  background: #fdecec;
+  color: #b42323;
+}
+
+.icone svg {
+  width: 20px;
+  height: 20px;
+}
+
+.item__corpo {
+  display: grid;
+  gap: 1.75rem;
+  padding: 1.5rem 1.25rem 1.5rem;
+  border-top: 1px solid var(--c-linha);
+}
+
+.componente__corpo {
+  padding: 1.25rem;
+  border-top: 1px solid var(--c-linha);
+}
+
+.item__corpo[hidden],
+.componente__corpo[hidden] {
+  display: none;
+}
+
+/* COMPONENTES (dentro de cada item) */
+.componentes {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  border-radius: var(--raio-md, 12px);
+  background: color-mix(in srgb, var(--c-barra) 7%, var(--c-conteudo));
+  scroll-margin-top: 80px;
+}
+
+.componentes__cabeca {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.componentes__titulo {
+  margin: 0;
+  color: var(--c-rotulo);
+  font-family: var(--fonte-titulo, inherit);
+  font-size: 1.05rem;
+}
+
+.adicionar--pequeno {
+  min-height: 42px;
+  background: var(--c-cartao);
+  font-size: 0.92rem;
+}
+
+.vazio {
+  margin: 0;
+  color: var(--c-suave);
+  font-size: 0.9rem;
+}
+
+.vazio--erro {
+  color: #b42323;
+  font-weight: 600;
+}
+
+/* Pendências */
+.pendencias p {
+  margin: 0 0 0.5rem;
+}
+
+.pendencias ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pendencias button {
+  padding: 0.3rem 0.75rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: var(--branco, #fff);
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+@media (max-width: 560px) {
+  /* No celular as caixas aninhadas perdem o recuo lateral para sobrar espaço aos campos */
+  .formulario--largo {
+    gap: 1.5rem;
+  }
+
+  .secao {
+    gap: 1.1rem;
+    padding: 1.1rem 0.9rem;
+  }
+
+  .secao__numero {
+    width: 38px;
+    height: 38px;
+    font-size: 1.05rem;
+  }
+
+  .secao__titulo {
+    font-size: 1.15rem;
+  }
+
+  .item__alternar {
+    gap: 0.65rem;
+    padding: 0.85rem 0.75rem;
+  }
+
+  .item__cabeca {
+    padding-right: 0.25rem;
+  }
+
+  .item__texto strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .item__corpo {
+    gap: 1.25rem;
+    padding: 1rem 0.75rem;
+  }
+
+  .componentes {
+    gap: 0.85rem;
+    margin-inline: -0.75rem;
+    padding: 1rem 0.75rem;
+    border-radius: 0;
+  }
+
+  .componente__corpo {
+    padding: 1rem 0.75rem;
+  }
+
+  .icone {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item__seta,
+  .item,
+  .componente {
+    transition: none;
+  }
+}

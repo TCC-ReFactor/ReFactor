@@ -33,23 +33,33 @@
       @if (etapa) {
         <ol class="stepper" aria-label="Etapas do cadastro">
           @for (e of etapas; track e.numero) {
-            <li class="stepper__etapa" [class.is-feita]="e.numero < etapa" [class.is-ativa]="e.numero === etapa"
-              [attr.aria-current]="e.numero === etapa ? 'step' : null">
-              <span class="stepper__circulo">
-                @if (e.numero < etapa) {
-                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.6"
-                      stroke-linecap="round" stroke-linejoin="round" />
-                  </svg>
-                  <span class="sr-only">Concluída:</span>
-                } @else {
-                  {{ e.numero }}
-                }
-              </span>
-              <span class="stepper__rotulo">{{ e.rotulo }}</span>
+            <li class="stepper__etapa" [class.is-feita]="feita(e.numero) && e.numero !== etapa"
+              [class.is-ativa]="e.numero === etapa" [attr.aria-current]="e.numero === etapa ? 'step' : null">
+              @if (navegavel) {
+                <button class="stepper__botao" type="button" (click)="irPara.emit(e.numero)">
+                  <ng-container *ngTemplateOutlet="conteudoEtapa; context: { $implicit: e }" />
+                </button>
+              } @else {
+                <ng-container *ngTemplateOutlet="conteudoEtapa; context: { $implicit: e }" />
+              }
             </li>
           }
         </ol>
+
+        <ng-template #conteudoEtapa let-e>
+          <span class="stepper__circulo">
+            @if (feita(e.numero) && e.numero !== etapa) {
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.6"
+                  stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span class="sr-only">Concluída:</span>
+            } @else {
+              {{ e.numero }}
+            }
+          </span>
+          <span class="stepper__rotulo">{{ e.rotulo }}</span>
+        </ng-template>
       }
     </aside>
   </div>
