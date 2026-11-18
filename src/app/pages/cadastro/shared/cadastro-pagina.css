@@ -3,7 +3,9 @@
 .formulario {
   display: grid;
   gap: 1.5rem;
+  width: 100%;
   max-width: 640px;
+  margin-inline: auto;
 }
 
 .introducao h2 {
