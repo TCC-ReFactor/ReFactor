@@ -10,17 +10,17 @@
   </header>
 
   <main class="editar-main">
-    @if (isLoading) {
+    @if (carregando()) {
       <section class="editar-status" role="status">
         <span class="editar-spinner" aria-hidden="true"></span>
         <p>Carregando anúncio...</p>
       </section>
-    } @else if (errorMessage && !ad) {
+    } @else if (erroCarregar()) {
       <section class="editar-status editar-status--erro" role="alert">
         <h2>Algo deu errado</h2>
-        <p>{{ errorMessage }}</p>
+        <p>{{ erroCarregar() }}</p>
         <div class="editar-status__acoes">
-          <button class="btn btn--secundario" type="button" (click)="load()">Tentar novamente</button>
+          <button class="btn btn--secundario" type="button" (click)="carregar()">Tentar novamente</button>
           <a class="btn btn--primario" routerLink="/perfil">Voltar ao perfil</a>
         </div>
       </section>
@@ -28,79 +28,149 @@
       <div class="editar-intro">
         <p class="editar-intro__rotulo">Anúncio #{{ ad.id }}</p>
         <h2 class="editar-intro__titulo">Atualize as informações do seu anúncio</h2>
-        <p class="editar-intro__texto">As alterações ficam visíveis para todos assim que você salvar.</p>
+        <p class="editar-intro__texto">Edite o anúncio, o lote e cada item com seus componentes. Tudo é salvo de uma vez.</p>
       </div>
 
       <div class="editar-grid">
-        <form class="editar-card" #editForm="ngForm" (ngSubmit)="save(editForm)" novalidate>
-          <div class="campo">
-            <label class="campo__rotulo" for="ad-title">Título <span aria-hidden="true">*</span></label>
-            <input id="ad-title" class="campo__input" name="title" #title="ngModel"
-              [(ngModel)]="ad.title" (ngModelChange)="markChanged()" required minlength="3"
-              [maxlength]="tituloMax" placeholder="Ex.: Notebook Dell Inspiron 15"
-              [class.campo__input--erro]="title.invalid && title.touched"
-              aria-describedby="ad-title-ajuda" />
-            <div class="campo__rodape" id="ad-title-ajuda">
-              @if (title.invalid && title.touched) {
-                <span class="campo__erro">Informe um título com pelo menos 3 caracteres.</span>
-              } @else {
-                <span>Seja claro e direto.</span>
+        <form class="editar-card" #form="ngForm" (ngSubmit)="salvar(form)" novalidate>
+          <div class="abas" role="tablist" aria-label="Partes do anúncio">
+            <button class="abas__aba" type="button" role="tab" id="aba-anuncio" aria-controls="painel-anuncio"
+              [attr.aria-selected]="aba() === 'anuncio'" [class.is-ativa]="aba() === 'anuncio'"
+              (click)="aba.set('anuncio')">
+              <span class="abas__numero">1</span> Anúncio
+            </button>
+            <button class="abas__aba" type="button" role="tab" id="aba-lote" aria-controls="painel-lote"
+              [attr.aria-selected]="aba() === 'lote'" [class.is-ativa]="aba() === 'lote'"
+              (click)="aba.set('lote')">
+              <span class="abas__numero">2</span> Lote
+            </button>
+            <button class="abas__aba" type="button" role="tab" id="aba-itens" aria-controls="painel-itens"
+              [attr.aria-selected]="aba() === 'itens'" [class.is-ativa]="aba() === 'itens'"
+              (click)="aba.set('itens')">
+              <span class="abas__numero">3</span> Itens e componentes
+              <span class="abas__contador">{{ ad.lote.itens.length }}</span>
+            </button>
+          </div>
+
+          @for (v of [versao()]; track v) {
+            <!-- As três partes ficam no formulário o tempo todo (só escondidas), para validar tudo junto. -->
+            <section class="painel" id="painel-anuncio" role="tabpanel" aria-labelledby="aba-anuncio"
+              [hidden]="aba() !== 'anuncio'">
+              <app-anuncio-campos [chave]="'ed' + v + '-anuncio'" [dados]="ad" (mudou)="mudou()" />
+            </section>
+
+            <section class="painel" id="painel-lote" role="tabpanel" aria-labelledby="aba-lote"
+              [hidden]="aba() !== 'lote'">
+              <app-lote-campos [chave]="'ed' + v + '-lote'" [dados]="ad.lote" (mudou)="mudou()" />
+            </section>
+
+            <section class="painel" id="painel-itens" role="tabpanel" aria-labelledby="aba-itens"
+              [hidden]="aba() !== 'itens'">
+              @if (!ad.lote.itens.length) {
+                <p class="vazio">Este lote ainda não tem itens.</p>
               }
-              <span class="campo__contador">{{ ad.title.length || 0 }}/{{ tituloMax }}</span>
-            </div>
-          </div>
 
-          <div class="campo">
-            <label class="campo__rotulo" for="ad-description">Descrição <span aria-hidden="true">*</span></label>
-            <textarea id="ad-description" class="campo__input campo__input--area" name="description"
-              #description="ngModel" [(ngModel)]="ad.description" (ngModelChange)="markChanged()"
-              required minlength="10" [maxlength]="descricaoMax"
-              placeholder="Descreva o estado, especificações e o que acompanha o item."
-              [class.campo__input--erro]="description.invalid && description.touched"
-              aria-describedby="ad-description-ajuda"></textarea>
-            <div class="campo__rodape" id="ad-description-ajuda">
-              @if (description.invalid && description.touched) {
-                <span class="campo__erro">A descrição precisa ter pelo menos 10 caracteres.</span>
-              } @else {
-                <span>Detalhes ajudam a atrair interessados.</span>
-              }
-              <span class="campo__contador">{{ ad.description.length || 0 }}/{{ descricaoMax }}</span>
-            </div>
-          </div>
+              <ol class="itens">
+                @for (item of ad.lote.itens; track item; let i = $index) {
+                  <li class="item" [class.is-aberto]="aberto(item)" [class.is-incompleto]="!itemCompleto(item)">
+                    <div class="item__cabeca">
+                      <button class="item__alternar" type="button" (click)="alternar(item)"
+                        [attr.aria-expanded]="aberto(item)" [attr.aria-controls]="'item-corpo-' + chave(item)">
+                        <span class="item__numero">{{ i + 1 }}</span>
+                        <span class="item__texto">
+                          <strong>{{ descreverItem(item) }}</strong>
+                          <span>Qtd. {{ item.quantidade || 0 }} · {{ item.componentes.length }} componente(s)
+                            @if (!itemCompleto(item)) { · <em>incompleto</em> }
+                          </span>
+                        </span>
+                        <svg class="item__seta" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                          <path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                            stroke-linejoin="round" />
+                        </svg>
+                      </button>
+                      <button class="icone icone--remover" type="button" (click)="removerItem(item)"
+                        [attr.aria-label]="'Remover item ' + (i + 1)">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                          <path d="M5 7h14M10 7V5h4v2m-7 0 1 12h8l1-12" stroke="currentColor" stroke-width="1.7"
+                            stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                      </button>
+                    </div>
 
-          <div class="campo-linha">
-            <div class="campo">
-              <label class="campo__rotulo" for="ad-price">Preço</label>
-              <div class="campo__prefixo" [class.campo__input--erro]="price.invalid && price.touched">
-                <span aria-hidden="true">R$</span>
-                <input id="ad-price" name="price" type="number" inputmode="decimal" min="0" step="0.01"
-                  #price="ngModel" [(ngModel)]="ad.price" (ngModelChange)="markChanged()" placeholder="0,00" />
-              </div>
-              <div class="campo__rodape">
-                @if (price.invalid && price.touched) {
-                  <span class="campo__erro">Informe um valor válido.</span>
-                } @else {
-                  <span>Deixe em branco para doação.</span>
+                    <div class="item__corpo" [id]="'item-corpo-' + chave(item)" [hidden]="!aberto(item)">
+                      <app-item-campos [chave]="'ed' + v + '-item' + chave(item)" [dados]="item" (mudou)="mudou()" />
+
+                      <div class="componentes">
+                        <h3 class="componentes__titulo">Componentes ({{ item.componentes.length }})</h3>
+                        @if (!item.componentes.length) {
+                          <p class="vazio vazio--erro">Adicione pelo menos um componente a este item.</p>
+                        }
+                        <ul class="componentes__lista">
+                          @for (c of item.componentes; track c; let j = $index) {
+                            <li class="componente" [class.is-aberto]="aberto(c)">
+                              <div class="item__cabeca">
+                                <button class="item__alternar" type="button" (click)="alternar(c)"
+                                  [attr.aria-expanded]="aberto(c)" [attr.aria-controls]="'comp-corpo-' + chave(c)">
+                                  <span class="item__numero item__numero--sub">{{ i + 1 }}.{{ j + 1 }}</span>
+                                  <span class="item__texto">
+                                    <strong>{{ descreverComponente(c) }}</strong>
+                                    <span>Qtd. {{ c.quantidade || 0 }}</span>
+                                  </span>
+                                  <svg class="item__seta" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2"
+                                      stroke-linecap="round" stroke-linejoin="round" />
+                                  </svg>
+                                </button>
+                                <button class="icone icone--remover" type="button" (click)="removerComponente(item, c)"
+                                  [attr.aria-label]="'Remover componente ' + (i + 1) + '.' + (j + 1)">
+                                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <path d="M5 7h14M10 7V5h4v2m-7 0 1 12h8l1-12" stroke="currentColor"
+                                      stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                                  </svg>
+                                </button>
+                              </div>
+                              <div class="componente__corpo" [id]="'comp-corpo-' + chave(c)" [hidden]="!aberto(c)">
+                                <app-componente-campos [chave]="'ed' + v + '-comp' + chave(c)" [dados]="c"
+                                  (mudou)="mudou()" />
+                              </div>
+                            </li>
+                          }
+                        </ul>
+                        <button class="adicionar adicionar--pequeno" type="button" (click)="adicionarComponente(item)">
+                          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                          </svg>
+                          Adicionar componente
+                        </button>
+                      </div>
+                    </div>
+                  </li>
                 }
-              </div>
-            </div>
+              </ol>
 
-            <div class="campo">
-              <label class="campo__rotulo" for="ad-condition">Condição</label>
-              <select id="ad-condition" class="campo__input campo__select" name="condition"
-                [(ngModel)]="ad.condition" (ngModelChange)="markChanged()">
-                <option value="">Selecione</option>
-                @for (opcao of conditionOptions; track opcao.value) {
-                  <option [value]="opcao.value">{{ opcao.label }}</option>
-                }
-              </select>
-            </div>
-          </div>
-
-          @if (errorMessage) {
-            <p class="aviso aviso--erro" role="alert">{{ errorMessage }}</p>
+              <button class="adicionar" type="button" (click)="adicionarItem()">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                </svg>
+                Adicionar item ao lote
+              </button>
+            </section>
           }
-          @if (saved) {
+
+          @if (problemas().length) {
+            <div class="aviso aviso--erro" role="alert">
+              <p>Revise antes de salvar:</p>
+              <ul>
+                @for (p of problemas(); track $index) {
+                  <li><button type="button" (click)="irPara(p)">{{ p.texto }}</button></li>
+                }
+              </ul>
+            </div>
+          }
+          @if (erroSalvar()) {
+            <p class="aviso aviso--erro" role="alert">{{ erroSalvar() }}</p>
+          }
+          @if (salvo()) {
             <p class="aviso aviso--sucesso" role="status">
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2"
@@ -112,11 +182,11 @@
           }
 
           <div class="editar-acoes">
-            <button class="btn btn--fantasma" type="button" (click)="cancel()">Cancelar</button>
-            <button class="btn btn--secundario" type="button" (click)="discard(editForm)"
-              [disabled]="!hasChanges || isSaving">Desfazer alterações</button>
-            <button class="btn btn--primario" type="submit" [disabled]="!hasChanges || isSaving">
-              @if (isSaving) {
+            <button class="btn btn--fantasma" type="button" (click)="cancelar()">Cancelar</button>
+            <button class="btn btn--secundario" type="button" (click)="desfazer(form)"
+              [disabled]="!temAlteracoes || salvando()">Desfazer alterações</button>
+            <button class="btn btn--primario" type="submit" [disabled]="!temAlteracoes || salvando()">
+              @if (salvando()) {
                 <span class="editar-spinner editar-spinner--botao" aria-hidden="true"></span>
                 Salvando...
               } @else {
@@ -130,23 +200,31 @@
           <p class="preview__rotulo">Pré-visualização</p>
           <article class="preview-card">
             <div class="preview-card__imagem" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none">
-                <rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.5" />
-                <path d="m3 16 5-5 4 4 3-3 6 6" stroke="currentColor" stroke-width="1.5"
-                  stroke-linejoin="round" />
-                <circle cx="16" cy="9" r="1.5" stroke="currentColor" stroke-width="1.5" />
-              </svg>
+              @if (ad.fotos.length) {
+                <img [src]="ad.fotos[0]" alt="" />
+              } @else {
+                <svg viewBox="0 0 24 24" fill="none">
+                  <rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.5" />
+                  <path d="m3 16 5-5 4 4 3-3 6 6" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                  <circle cx="16" cy="9" r="1.5" stroke="currentColor" stroke-width="1.5" />
+                </svg>
+              }
             </div>
             <div class="preview-card__corpo">
-              <span class="preview-card__tag">{{ conditionLabel }}</span>
-              <h3 class="preview-card__titulo">{{ ad.title || "Título do anúncio" }}</h3>
-              <p class="preview-card__descricao">{{ ad.description || "A descrição aparecerá aqui." }}</p>
-              <p class="preview-card__preco">
-                {{ precoFormatado }}
-              </p>
+              <span class="preview-card__tag">{{ condicao }}</span>
+              <h3 class="preview-card__titulo">{{ ad.titulo || "Título do anúncio" }}</h3>
+              <p class="preview-card__descricao">{{ ad.descricao || "A descrição aparecerá aqui." }}</p>
+              <p class="preview-card__preco">{{ precoFormatado }}</p>
             </div>
           </article>
-          @if (hasChanges) {
+
+          <dl class="resumo">
+            <div><dt>Lote</dt><dd>{{ ad.lote.titulo || "—" }}</dd></div>
+            <div><dt>Itens</dt><dd>{{ ad.lote.itens.length }}</dd></div>
+            <div><dt>Componentes</dt><dd>{{ totalComponentes }}</dd></div>
+          </dl>
+
+          @if (temAlteracoes) {
             <p class="preview__pendente">Você tem alterações não salvas.</p>
           }
         </aside>

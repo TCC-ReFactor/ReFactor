@@ -1,181 +1,91 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
+<app-cadastro-layout titulo="Cadastro Componentes" voltar="/cadastro/item" [etapa]="3">
+  <form class="formulario" #form="ngForm" (ngSubmit)="salvar(form)" novalidate>
+    @if (!itens().length) {
+      <p class="aviso aviso--info">
+        Cadastre pelo menos um item antes dos componentes.
+        <a routerLink="/cadastro/item">Ir para os itens</a>
+      </p>
+    } @else {
+      <div>
+        <p class="lista__titulo">Componentes de qual item?</p>
+        <div class="abas" role="tablist" aria-label="Itens do lote">
+          @for (item of itens(); track $index) {
+            <button class="abas__aba" type="button" role="tab" [attr.aria-selected]="itemAtual() === $index"
+              [class.is-ativa]="itemAtual() === $index" [class.is-pendente]="!item.componentes.length"
+              (click)="selecionarItem(form, $index)">
+              <span>{{ $index + 1 }}. {{ descreverItem(item) }}</span>
+              <span class="abas__contador" [attr.aria-label]="item.componentes.length + ' componentes'">
+                {{ item.componentes.length }}
+              </span>
+            </button>
+          }
+        </div>
+      </div>
 
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Cadastrar Componente</title>
-    <link rel="stylesheet" href="componente.css" />
-    <link rel="stylesheet" href="../../../../styles.css" />
-    <link rel="stylesheet" href="../../feed/feed.css" />
-</head>
-
-<body>
-    <div class="page-container">
-        <header class="site-header site-header--app">
-
-            <a href="step-3-item.html" class="back-link" aria-label="Voltar para o feed">
+      @if (componentes().length) {
+        <ul class="lista">
+          @for (c of componentes(); track $index) {
+            <li class="lista__linha" [class.is-editando]="editando() === $index">
+              <span class="lista__numero">{{ $index + 1 }}</span>
+              <span class="lista__texto">
+                <strong>{{ descreverComponente(c) }}</strong>
+                <span>Qtd. {{ c.quantidade }}</span>
+              </span>
+              <button class="lista__acao" type="button" (click)="editar(form, $index)"
+                [attr.aria-label]="'Editar componente ' + ($index + 1)">
                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                        stroke-linejoin="round" />
+                  <path d="M4 20h4L19 9l-4-4L4 16v4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
                 </svg>
-                <p>Cadastrar Componente</p>
-            </a>
+              </button>
+              <button class="lista__acao lista__acao--remover" type="button" (click)="remover(form, $index)"
+                [attr.aria-label]="'Remover componente ' + ($index + 1)">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M5 7h14M10 7V5h4v2m-7 0 1 12h8l1-12" stroke="currentColor" stroke-width="1.7"
+                    stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </li>
+          }
+        </ul>
+      }
 
-            <div class="site-header__actions">
-                <button id="theme-toggle" class="icon-button" type="button" aria-label="Alternar tema claro/escuro">
-                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" stroke="currentColor"
-                            stroke-width="1.6" stroke-linejoin="round" />
-                    </svg>
-                </button>
-            </div>
-        </header>
-        <main class="ad-create-page">
+      @if (formularioAberto()) {
+        <section class="bloco">
+          <h2 class="bloco__titulo">
+            {{ editando() === null ? 'Novo componente' : 'Editando componente ' + (editando()! + 1) }}
+            @if (componentes().length) {
+              <button class="bloco__cancelar" type="button" (click)="cancelarEdicao(form)">Cancelar</button>
+            }
+          </h2>
+          @for (v of [versao()]; track v) {
+            <app-componente-campos [chave]="'componente-' + v" [dados]="atual" />
+          }
+          <button class="adicionar" type="button" (click)="salvarEAdicionar(form)">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            {{ editando() === null ? 'Salvar e adicionar outro componente' : 'Salvar alterações do componente' }}
+          </button>
+        </section>
+      } @else {
+        <button class="adicionar" type="button" (click)="novo(form)">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          Adicionar outro componente
+        </button>
+      }
+    }
 
-            <section class="ad-create__form-section">
+    @if (erro()) {
+      <p class="aviso aviso--erro" role="alert">{{ erro() }}</p>
+    }
 
-                <form class="ad-create__form">
-                    <div class="form-row">
-                        <div class="form-field">
-
-                            <label for="component-type">
-                                <h2>Tipo do Componente</h2>
-                            </label>
-
-                            <input id="component-type" type="text" placeholder="Selecione o tipo">
-
-                        </div>
-
-                        <div class="form-field">
-
-                            <label for="component-brand">
-                                <h2>Marca:</h2>
-                            </label>
-
-                            <input id="component-brand" type="text" placeholder="Ex: Notebooks Lenovo">
-                        </div>
-
-                    </div>
-
-                    <div class="form-row">
-                        <div class="form-field">
-
-                            <label for="component-model">
-                                <h2>Modelo:</h2>
-                            </label>
-
-                            <input id="component-model" type="number" max="10000" min="1" />
-
-                        </div>
-
-                        <div class="form-field">
-
-                            <label for="component-condition">
-                                <h2>Condição:</h2>
-                            </label>
-
-                            <input id="component-condition" type="number" max="10000" min="1" />
-
-                        </div>
-
-                    </div>
-
-                    <div class="form-field">
-
-                        <label for="component-quantity">
-                            <h2>Quantidade</h2>
-                        </label>
-
-                        <input id="component-quantity" type="number" max="10000" min="1" />
-
-                    </div>
-
-                    <div class="form-field">
-
-                        <label for="component-notes">
-                            <h2>Observações</h2>
-                        </label>
-
-                        <textarea id="component-notes">
-                        </textarea>
-
-                    </div>
-                    <div class="form-actions">
-                        <button class="previous-button" type="submit">
-
-                            <a href="step-4-component.html">Voltar</a>
-
-                        </button>
-
-                        <button class="next-button" type="submit">
-
-                            <a href="../feed/index.html">Avançar</a>
-
-                        </button>
-                    </div>
-
-                </form>
-
-            </section>
-
-            <aside class="ad-create__sidebar">
-                <div class="stepper">
-
-                    <div class="stepper__step is-active">
-
-                        <div class="stepper__circle">
-                            <img class="stepper__check-icon" src="../../img/icon-check.svg" alt="">
-                        </div>
-
-                        <p>
-                            Cadastro
-                            <br>
-                            de Lote
-                        </p>
-
-                    </div>
-
-                    <div class="stepper__line"></div>
-
-                    <div class="stepper__step is-active">
-
-                        <div class="stepper__circle">
-                            <img class="stepper__check-icon" src="../../img/icon-check.svg" alt="">
-                        </div>
-
-                        <p>
-                            Cadastro
-                            <br>
-                            de Itens
-                        </p>
-
-                    </div>
-
-                    <div class="stepper__line"></div>
-
-                    <div class="stepper__step is-active">
-
-                        <div class="stepper__circle stepper__circle--current">
-                            3
-                        </div>
-
-                        <p>
-                            Cadastro de
-                            <br>
-                            Componentes
-                        </p>
-
-                    </div>
-
-                </div>
-
-            </aside>
-
-            <div class="ad-create__accent-bar"></div>
-
-        </main>
-
+    <div class="acoes">
+      <a class="botao" routerLink="/cadastro/item">Voltar</a>
+      <button class="botao" type="submit" [disabled]="salvando() || !itens().length">
+        {{ salvando() ? 'Salvando...' : 'Salvar' }}
+      </button>
     </div>
-</body>
-</html>
+  </form>
+</app-cadastro-layout>

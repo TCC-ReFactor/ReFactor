@@ -26,6 +26,18 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Client
   },
   {
+    path: 'cadastro/lote',
+    renderMode: RenderMode.Client
+  },
+  {
+    path: 'cadastro/item',
+    renderMode: RenderMode.Client
+  },
+  {
+    path: 'cadastro/componente',
+    renderMode: RenderMode.Client
+  },
+  {
     path: 'ad-detail/:id',
     renderMode: RenderMode.Client
   },

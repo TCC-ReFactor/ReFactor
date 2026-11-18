@@ -1,0 +1,303 @@
+/* Estilos comuns às telas de cadastro (Anúncio, Lote, Itens, Componentes). */
+
+.formulario {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 640px;
+}
+
+.introducao h2 {
+  margin: 0;
+  color: var(--c-rotulo);
+  font-family: var(--fonte-titulo, inherit);
+  font-size: 1.35rem;
+}
+
+.introducao p {
+  margin: 0.3rem 0 0;
+  color: var(--c-suave);
+  font-size: 0.92rem;
+}
+
+/* Botões */
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.5rem;
+}
+
+.acoes--direita {
+  justify-content: flex-end;
+}
+
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 150px;
+  min-height: 42px;
+  padding: 0.55rem 1.4rem;
+  border: 1.5px solid var(--c-botao);
+  border-radius: 6px;
+  background: var(--c-botao);
+  color: var(--c-botao-texto);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.botao:hover:not(:disabled) {
+  border-color: var(--c-botao-hover);
+  background: var(--c-botao-hover);
+}
+
+.botao:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.botao:focus-visible,
+.lista__acao:focus-visible,
+.adicionar:focus-visible,
+.abas__aba:focus-visible {
+  outline: 3px solid #7fd996;
+  outline-offset: 2px;
+}
+
+.adicionar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 1rem;
+  border: 1.5px dashed var(--c-botao);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--c-rotulo);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.adicionar:hover {
+  background: color-mix(in srgb, var(--c-barra) 10%, transparent);
+}
+
+.adicionar svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Lista de itens / componentes já adicionados */
+.lista {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista__titulo {
+  margin: 0 0 0.25rem;
+  color: var(--c-rotulo);
+  font-family: var(--fonte-titulo, inherit);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.lista__linha {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--c-linha);
+  border-radius: 8px;
+  background: var(--c-cartao);
+}
+
+.lista__linha.is-editando {
+  border-color: var(--c-barra);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-barra) 25%, transparent);
+}
+
+.lista__numero {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--c-header);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.lista__texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.lista__texto strong {
+  display: block;
+  overflow: hidden;
+  color: var(--c-texto);
+  font-size: 0.92rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lista__texto span {
+  color: var(--c-suave);
+  font-size: 0.8rem;
+}
+
+.lista__acao {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--c-rotulo);
+  cursor: pointer;
+}
+
+.lista__acao:hover {
+  background: color-mix(in srgb, var(--c-barra) 14%, transparent);
+}
+
+.lista__acao--remover:hover {
+  background: #fdecec;
+  color: #b42323;
+}
+
+.lista__acao svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Bloco do formulário atual */
+.bloco {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--c-linha);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--c-cartao) 55%, transparent);
+}
+
+.bloco__titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  color: var(--c-rotulo);
+  font-family: var(--fonte-titulo, inherit);
+  font-size: 1rem;
+}
+
+.bloco__cancelar {
+  border: 0;
+  background: none;
+  color: var(--c-suave);
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Avisos */
+.aviso {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.aviso a {
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+.aviso--erro {
+  background: #fdecec;
+  color: #b42323;
+}
+
+.aviso--info {
+  background: color-mix(in srgb, var(--c-barra) 12%, transparent);
+  color: var(--c-rotulo);
+}
+
+/* Abas de itens (tela de componentes) */
+.abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.abas__aba {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 100%;
+  padding: 0.45rem 0.85rem;
+  border: 1.5px solid var(--c-linha);
+  border-radius: 999px;
+  background: var(--c-cartao);
+  color: var(--c-texto);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.abas__aba span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.abas__aba.is-ativa {
+  border-color: var(--c-header);
+  background: var(--c-header);
+  color: #fff;
+}
+
+.abas__aba.is-pendente:not(.is-ativa) {
+  border-color: #e3a3a3;
+}
+
+.abas__contador {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c-barra) 20%, transparent);
+  font-size: 0.72rem;
+}
+
+.abas__aba.is-ativa .abas__contador {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+@media (max-width: 560px) {
+  .acoes .botao {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}

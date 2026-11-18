@@ -1,0 +1,225 @@
+/*
+ * Estilo compartilhado dos campos (Anúncio, Lote, Item, Componente).
+ * A página que usa os campos pode trocar a aparência pelas variáveis --campo-*.
+ */
+:host {
+  display: block;
+  --_fundo: var(--campo-fundo, var(--fundo, #f6f8f5));
+  --_fundo-foco: var(--campo-fundo-foco, var(--branco, #fff));
+  --_borda: var(--campo-borda, var(--cinza-claro, #e0e6e1));
+  --_raio: var(--campo-raio, var(--raio-sm, 8px));
+  --_rotulo: var(--campo-rotulo, var(--verde-900, #0f3a20));
+  --_texto: var(--campo-texto, var(--texto, #10241a));
+  --_suave: var(--campo-suave, var(--cinza-texto, #6b7d70));
+  --_foco: var(--campo-foco, var(--verde-500, #37c261));
+  --_erro: #b42323;
+}
+
+.campos {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.linha {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.25rem;
+}
+
+.campo {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.campo__rotulo {
+  font-family: var(--fonte-titulo, inherit);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--_rotulo);
+}
+
+.campo__rotulo .obrigatorio {
+  color: var(--_foco);
+}
+
+.campo__input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.6rem 0.8rem;
+  border: 1.5px solid var(--_borda);
+  border-radius: var(--_raio);
+  background: var(--_fundo);
+  color: var(--_texto);
+  font: inherit;
+  font-size: 0.95rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.campo__input::placeholder {
+  color: var(--_suave);
+  opacity: 0.85;
+}
+
+.campo__input:focus,
+.campo__prefixo:focus-within {
+  outline: none;
+  border-color: var(--_foco);
+  background: var(--_fundo-foco);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--_foco) 22%, transparent);
+}
+
+textarea.campo__input {
+  min-height: 6.5rem;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+select.campo__input {
+  appearance: none;
+  padding-right: 2.4rem;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231c6b3a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 16px;
+}
+
+.campo__prefixo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 0.8rem;
+  border: 1.5px solid var(--_borda);
+  border-radius: var(--_raio);
+  background: var(--_fundo);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.campo__prefixo span {
+  color: var(--verde-700, #1c6b3a);
+  font-weight: 700;
+}
+
+.campo__prefixo input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--_texto);
+  font: inherit;
+  outline: none;
+  appearance: textfield;
+}
+
+.campo__prefixo input::-webkit-outer-spin-button,
+.campo__prefixo input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.campo--erro .campo__input,
+.campo--erro .campo__prefixo {
+  border-color: var(--_erro);
+}
+
+.campo__erro {
+  color: var(--_erro);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.campo__ajuda {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: var(--_suave);
+  font-size: 0.8rem;
+}
+
+/* Fotos */
+.fotos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.fotos__caixa,
+.fotos__miniatura {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--_raio);
+  overflow: hidden;
+}
+
+.fotos__caixa {
+  border: 1.5px dashed var(--_borda);
+  background: var(--_fundo);
+  color: var(--_rotulo);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.fotos__caixa:hover,
+.fotos__caixa:focus-within {
+  border-color: var(--_foco);
+  background: var(--_fundo-foco);
+}
+
+.fotos__caixa svg {
+  width: 26px;
+  height: 26px;
+}
+
+.fotos__caixa input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.fotos__miniatura img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fotos__remover {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(11, 42, 23, 0.8);
+  color: #fff;
+  cursor: pointer;
+}
+
+.fotos__remover svg {
+  width: 12px;
+  height: 12px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .linha {
+    grid-template-columns: 1fr;
+  }
+}

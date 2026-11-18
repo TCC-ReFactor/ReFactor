@@ -1,4 +1,6 @@
+import { provideHttpClient } from "@angular/common/http";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { provideRouter } from "@angular/router";
 
 import { Item } from "./item";
 
@@ -9,6 +11,7 @@ describe("Item", () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Item],
+      providers: [provideRouter([]), provideHttpClient()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(Item);
