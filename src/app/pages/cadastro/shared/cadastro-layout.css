@@ -1,23 +1,24 @@
 :host {
-  /* Paleta do design de cadastro */
-  --c-header: #1a5c2e;
-  --c-conteudo: #fff8f2;
-  --c-lateral: #dcefe2;
-  --c-barra: #308338;
-  --c-texto: #1c1c1c;
-  --c-rotulo: #103f1d;
-  --c-suave: #5f6f63;
-  --c-botao: #2f6b3a;
-  --c-botao-hover: #245a2f;
-  --c-botao-texto: #ffffff;
-  --c-cartao: #ffffff;
-  --c-linha: rgba(16, 63, 29, 0.14);
+  /* Cores do site (tokens de src/styles.css), iguais às do Meu Perfil */
+  --c-header: var(--verde-950);
+  --c-conteudo: var(--fundo);
+  --c-lateral: var(--verde-100);
+  --c-barra: var(--verde-500);
+  --c-texto: var(--texto);
+  --c-rotulo: var(--verde-900);
+  --c-suave: var(--cinza-texto);
+  --c-botao: var(--verde-500);
+  --c-botao-hover: var(--verde-400);
+  --c-botao-texto: var(--verde-950);
+  --c-cartao: var(--branco);
+  --c-linha: rgba(15, 58, 32, 0.12);
+  --c-raio-botao: 999px;
 
   /* Aparência dos campos dentro do cadastro */
-  --campo-fundo: #f3f3f3;
-  --campo-fundo-foco: #ffffff;
-  --campo-borda: #8f8f8f;
-  --campo-raio: 6px;
+  --campo-fundo: var(--branco);
+  --campo-fundo-foco: var(--branco);
+  --campo-borda: var(--cinza-claro);
+  --campo-raio: var(--raio-sm);
   --campo-rotulo: var(--c-rotulo);
   --campo-texto: var(--c-texto);
   --campo-suave: var(--c-suave);
@@ -91,7 +92,7 @@
 
 .cadastro-header__voltar:focus-visible,
 .cadastro-header__tema:focus-visible {
-  outline: 3px solid #7fd996;
+  outline: 3px solid var(--verde-400);
   outline-offset: 2px;
 }
 
@@ -185,7 +186,7 @@
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--c-cartao);
   color: var(--c-rotulo);
   font-family: var(--fonte-titulo, inherit);
   font-size: 1.25rem;
@@ -200,14 +201,14 @@
 
 .stepper__etapa.is-feita .stepper__circulo {
   background: var(--c-barra);
-  color: #fff;
-  box-shadow: 0 0 0 5px #a8dcb3;
+  color: var(--verde-950);
+  box-shadow: 0 0 0 5px var(--verde-200);
 }
 
 .stepper__etapa.is-ativa .stepper__circulo {
   background: var(--c-header);
   color: #fff;
-  box-shadow: 0 0 0 6px #7bcc8d;
+  box-shadow: 0 0 0 6px var(--verde-400);
 }
 
 .stepper__rotulo {

@@ -13,6 +13,9 @@ export interface UserProfile {
   ativo?: boolean;
   email?: string;
   is_admin?: boolean;
+  /** Ainda não enviados pela API; o Histórico mostra 0 até existirem. */
+  vendas_concluidas?: number;
+  vendas_canceladas?: number;
 }
 
 export interface UserAd {

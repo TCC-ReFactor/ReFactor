@@ -108,7 +108,7 @@
         }
 
         <section class="perfil-bloco" aria-labelledby="titulo-historico">
-          <h2 class="perfil-bloco__titulo" id="titulo-historico">Resumo</h2>
+          <h2 class="perfil-bloco__titulo" id="titulo-historico">Histórico</h2>
           <ul class="historico">
             <li class="stat">
               <svg class="stat__icone" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -119,6 +119,24 @@
               </svg>
               <strong class="stat__numero">{{ ads.length }}</strong>
               <span class="stat__rotulo">Anúncios publicados</span>
+            </li>
+            <li class="stat">
+              <svg class="stat__icone" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6" />
+                <path d="m8.5 12.3 2.4 2.4 4.6-4.9" stroke="currentColor" stroke-width="1.6"
+                  stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <strong class="stat__numero">{{ profile.vendas_concluidas ?? 0 }}</strong>
+              <span class="stat__rotulo">Vendas concluídas</span>
+            </li>
+            <li class="stat">
+              <svg class="stat__icone" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6" />
+                <path d="m9.2 9.2 5.6 5.6m0-5.6-5.6 5.6" stroke="currentColor" stroke-width="1.6"
+                  stroke-linecap="round" />
+              </svg>
+              <strong class="stat__numero">{{ profile.vendas_canceladas ?? 0 }}</strong>
+              <span class="stat__rotulo">Vendas canceladas</span>
             </li>
           </ul>
         </section>

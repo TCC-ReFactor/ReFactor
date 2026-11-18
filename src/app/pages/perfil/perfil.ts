@@ -1,4 +1,4 @@
-import { Component, OnInit } from "@angular/core";
+import { ChangeDetectorRef, Component, OnInit } from "@angular/core";
 import { CurrencyPipe } from "@angular/common";
 import { Router, RouterLink } from "@angular/router";
 import { forkJoin } from "rxjs";
@@ -34,6 +34,7 @@ export class Perfil implements OnInit {
     private readonly accountService: AccountService,
     private readonly authService: AuthService,
     private readonly router: Router,
+    private readonly cdr: ChangeDetectorRef,
   ) {}
 
   ngOnInit(): void {
@@ -53,12 +54,15 @@ export class Perfil implements OnInit {
         this.profile = profile;
         this.ads = ads;
         this.isLoading = false;
+        // O app roda sem zone.js: sem isto a tela só atualizaria no próximo clique/evento.
+        this.cdr.markForCheck();
       },
       error: (error: unknown) => {
         console.error("Erro ao carregar perfil e anúncios:", error);
         this.errorMessage =
           "Não foi possível carregar seu perfil e seus anúncios.";
         this.isLoading = false;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -108,13 +112,16 @@ export class Perfil implements OnInit {
     reader.onload = () => {
       if (typeof reader.result !== "string") {
         this.imageError = "Não foi possível carregar a imagem selecionada.";
+        this.cdr.markForCheck();
         return;
       }
 
       aoCarregar(reader.result);
+      this.cdr.markForCheck();
     };
     reader.onerror = () => {
       this.imageError = "Ocorreu um erro ao ler a imagem. Tente novamente.";
+      this.cdr.markForCheck();
     };
     reader.readAsDataURL(arquivo);
   }
