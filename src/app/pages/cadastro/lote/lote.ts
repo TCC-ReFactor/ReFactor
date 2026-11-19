@@ -4,19 +4,20 @@ import { Router, RouterLink } from "@angular/router";
 import { AnuncioApiService } from "../../../anuncio/anuncio-api.service";
 import { AnuncioRascunhoService } from "../../../anuncio/anuncio-rascunho.service";
 import {
+  CONDICOES,
   ComponenteForm,
   ItemForm,
   LoteForm,
-  ProblemaLote,
   clonar,
   componenteValido,
   descreverComponente,
   descreverItem,
-  etapasDoLote,
   itemValido,
+  loteValido,
   novoComponente,
   novoItem,
   problemasDoLote,
+  rotulo,
 } from "../../../anuncio/anuncio.model";
 import { ComponenteCampos } from "../../../anuncio/campos/componente-campos";
 import { ItemCampos } from "../../../anuncio/campos/item-campos";
@@ -24,9 +25,17 @@ import { LoteCampos } from "../../../anuncio/campos/lote-campos";
 import { CadastroLayout } from "../shared/cadastro-layout";
 
 /**
- * Cadastro do lote, dos itens e dos componentes numa única página.
- * O stepper da lateral (1 Lote, 2 Itens, 3 Componentes) mostra o que já está completo
- * e leva até a seção correspondente.
+ * Em que ponto do cadastro guiado a pessoa está:
+ * lote → item → componente → escolha (adicionar outro componente, outro item, ou concluir).
+ */
+type Fase = "lote" | "item" | "componente" | "escolha";
+
+/**
+ * Cadastro guiado do lote, numa única página:
+ * 1. "Cadastrar lote"  → abre o formulário do item
+ * 2. "Cadastrar item"  → abre o formulário do componente desse item
+ * 3. "Cadastrar componente" → mostra as opções: outro componente, outro item ou concluir.
+ * O que já foi cadastrado fica logo acima, como resumo, com editar e remover.
  */
 @Component({
   selector: "app-lote",
@@ -41,152 +50,224 @@ export class Lote {
 
   readonly descreverItem = descreverItem;
   readonly descreverComponente = descreverComponente;
-  readonly itemValido = itemValido;
-  readonly componenteValido = componenteValido;
+  readonly condicaoLote = () => rotulo(CONDICOES, this.lote().condicao);
 
   readonly semAnuncio = !this.rascunho.anuncio().titulo.trim();
 
-  /** Cópia de trabalho; cada mudança é gravada no rascunho. */
-  readonly lote: LoteForm = clonar(this.rascunho.anuncio().lote);
+  /** O lote salvo no rascunho (já cadastrado). */
+  readonly lote = computed(() => this.rascunho.anuncio().lote);
 
-  /** Muda a cada edição para recalcular o stepper. */
-  private readonly revisao = signal(0);
-  readonly feitas = computed(() => {
-    this.revisao();
-    return etapasDoLote(this.lote);
-  });
-  readonly etapaAtual = computed(() => {
-    // primeira etapa incompleta; com tudo completo (4) nenhuma fica "ativa" e as três ganham ✓
-    const i = this.feitas().indexOf(false);
-    return i === -1 ? 4 : i + 1;
-  });
+  readonly fase = signal<Fase>("lote");
+  /** Item ao qual os componentes estão sendo adicionados. */
+  readonly itemAtual = signal(0);
 
-  readonly problemas = signal<ProblemaLote[]>([]);
+  /** Formulários em edição (cópias; só vão para o rascunho ao clicar em "Cadastrar"/"Salvar"). */
+  loteForm: LoteForm = clonar(this.lote());
+  itemForm: ItemForm = novoItem();
+  componenteForm: ComponenteForm = novoComponente();
+
+  /** Índice do item/componente que está sendo editado (null = cadastrando um novo). */
+  readonly editandoItem = signal<number | null>(null);
+  readonly editandoComponente = signal<number | null>(null);
+  /** Ao editar o lote depois de cadastrado, volta para esta fase. */
+  private faseAntesDeEditarLote: Fase | null = null;
+
+  /** Muda a cada troca de formulário para recriar os campos (zera erros e valores). */
+  readonly versao = signal(0);
   readonly erro = signal("");
   readonly salvando = signal(false);
 
-  private readonly abertos = new Set<object>();
-  private readonly ids = new WeakMap<object, number>();
-  private proximoId = 0;
+  // ---------- stepper ----------
+
+  readonly etapa = computed(() => {
+    const fase = this.fase();
+    if (fase === "lote") return 1;
+    if (fase === "item") return 2;
+    if (fase === "componente") return 3;
+    return 4; // escolha: tudo cadastrado, as três etapas com ✓
+  });
+
+  readonly feitas = computed(() => {
+    const lote = this.lote();
+    const temItem = lote.itens.length > 0;
+    const todosComComponente = temItem && lote.itens.every((i) => i.componentes.length > 0);
+    return [loteValido(lote) && this.fase() !== "lote", temItem, todosComComponente];
+  });
 
   constructor() {
-    if (!this.lote.itens.length) {
-      this.adicionarItem(false);
-    } else {
-      this.abertos.add(this.lote.itens[0]);
+    this.retomar();
+  }
+
+  /** Ao abrir (ou recarregar) a página, continua de onde parou. */
+  private retomar(): void {
+    const lote = this.lote();
+    if (!loteValido(lote)) return this.fase.set("lote");
+    if (!lote.itens.length) return this.abrirItem(null);
+    const semComponente = lote.itens.findIndex((i) => !i.componentes.length);
+    if (semComponente !== -1) {
+      this.itemAtual.set(semComponente);
+      return this.abrirComponente(null);
     }
+    this.itemAtual.set(lote.itens.length - 1);
+    this.fase.set("escolha");
   }
 
-  // ---------- estado ----------
-
-  mudou(): void {
-    this.rascunho.atualizar((a) => (a.lote = clonar(this.lote)));
-    this.revisao.update((v) => v + 1);
-    if (this.problemas().length) this.problemas.set(problemasDoLote(this.lote));
+  private trocar(form: NgForm | null, fase: Fase): void {
+    form?.resetForm();
+    this.erro.set("");
+    this.versao.update((v) => v + 1);
+    this.fase.set(fase);
+    this.rolar(`etapa-${fase}`);
   }
 
-  chave(obj: object): string {
-    let id = this.ids.get(obj);
-    if (id === undefined) {
-      id = this.proximoId++;
-      this.ids.set(obj, id);
+  private invalido(form: NgForm): boolean {
+    if (form.invalid) {
+      form.control.markAllAsTouched();
+      this.erro.set("Preencha os campos obrigatórios marcados.");
+      return true;
     }
-    return String(id);
+    return false;
   }
 
-  aberto(obj: object): boolean {
-    return this.abertos.has(obj);
+  // ---------- 1. lote ----------
+
+  cadastrarLote(form: NgForm): void {
+    if (this.invalido(form) || !loteValido(this.loteForm)) return;
+    const { titulo, condicao, observacoes } = this.loteForm;
+    this.rascunho.atualizar((a) => Object.assign(a.lote, { titulo, condicao, observacoes }));
+
+    const voltarPara = this.faseAntesDeEditarLote;
+    this.faseAntesDeEditarLote = null;
+    if (voltarPara) {
+      this.versao.update((v) => v + 1);
+      this.fase.set(voltarPara);
+      this.erro.set("");
+      return;
+    }
+    this.abrirItem(null, form);
   }
 
-  alternar(obj: object): void {
-    if (this.abertos.has(obj)) this.abertos.delete(obj);
-    else this.abertos.add(obj);
+  editarLote(form: NgForm | null): void {
+    this.faseAntesDeEditarLote = this.fase();
+    this.loteForm = clonar(this.lote());
+    this.trocar(form, "lote");
   }
 
-  itemCompleto(item: ItemForm): boolean {
-    return itemValido(item) && item.componentes.length > 0 && item.componentes.every(componenteValido);
+  cancelarEdicaoLote(form: NgForm): void {
+    const voltar = this.faseAntesDeEditarLote ?? "escolha";
+    this.faseAntesDeEditarLote = null;
+    this.trocar(form, voltar);
   }
 
-  // ---------- itens e componentes ----------
-
-  adicionarItem(rolar = true): void {
-    const item = novoItem();
-    item.componentes.push(novoComponente());
-    this.lote.itens.push(item);
-    this.abertos.add(item);
-    this.abertos.add(item.componentes[0]);
-    this.mudou();
-    if (rolar) this.rolar(`item-${this.chave(item)}`);
+  get editandoLote(): boolean {
+    return this.faseAntesDeEditarLote !== null;
   }
 
-  removerItem(item: ItemForm): void {
+  // ---------- 2. item ----------
+
+  abrirItem(indice: number | null, form: NgForm | null = null): void {
+    this.editandoItem.set(indice);
+    this.itemForm = indice === null ? novoItem() : clonar(this.lote().itens[indice]);
+    this.trocar(form, "item");
+  }
+
+  cadastrarItem(form: NgForm): void {
+    if (this.invalido(form) || !itemValido(this.itemForm)) return;
+    const item = clonar(this.itemForm);
+    const indice = this.editandoItem();
+
+    if (indice !== null) {
+      // edição: mantém os componentes e volta para as opções
+      this.rascunho.atualizar((a) => {
+        a.lote.itens[indice] = { ...item, componentes: a.lote.itens[indice].componentes };
+      });
+      this.editandoItem.set(null);
+      return this.trocar(form, "escolha");
+    }
+
+    this.rascunho.atualizar((a) => a.lote.itens.push({ ...item, componentes: [] }));
+    this.itemAtual.set(this.lote().itens.length - 1);
+    this.abrirComponente(null, form);
+  }
+
+  removerItem(indice: number): void {
+    const item = this.lote().itens[indice];
     const qtd = item.componentes.length;
     const extra = qtd ? ` e seus ${qtd} componente(s)` : "";
     if (!confirm(`Remover "${descreverItem(item)}"${extra}?`)) return;
-    this.lote.itens = this.lote.itens.filter((i) => i !== item);
-    this.mudou();
+    this.rascunho.atualizar((a) => a.lote.itens.splice(indice, 1));
+    this.itemAtual.set(Math.max(0, Math.min(this.itemAtual(), this.lote().itens.length - 1)));
+    this.versao.update((v) => v + 1);
+    this.retomarSeNecessario();
   }
 
-  adicionarComponente(item: ItemForm): void {
-    const componente = novoComponente();
-    item.componentes.push(componente);
-    this.abertos.add(item);
-    this.abertos.add(componente);
-    this.mudou();
-    this.rolar(`componente-${this.chave(componente)}`);
+  // ---------- 3. componente ----------
+
+  abrirComponente(indice: number | null, form: NgForm | null = null, item = this.itemAtual()): void {
+    this.itemAtual.set(item);
+    this.editandoComponente.set(indice);
+    this.componenteForm =
+      indice === null ? novoComponente() : clonar(this.lote().itens[item].componentes[indice]);
+    this.trocar(form, "componente");
   }
 
-  removerComponente(item: ItemForm, componente: ComponenteForm): void {
-    if (!confirm(`Remover "${descreverComponente(componente)}"?`)) return;
-    item.componentes = item.componentes.filter((c) => c !== componente);
-    this.mudou();
+  cadastrarComponente(form: NgForm): void {
+    if (this.invalido(form) || !componenteValido(this.componenteForm)) return;
+    const componente = clonar(this.componenteForm);
+    const item = this.itemAtual();
+    const indice = this.editandoComponente();
+    this.rascunho.atualizar((a) => {
+      const lista = a.lote.itens[item].componentes;
+      if (indice === null) lista.push(componente);
+      else lista[indice] = componente;
+    });
+    this.editandoComponente.set(null);
+    this.trocar(form, "escolha");
   }
 
-  // ---------- navegação dentro da página ----------
-
-  /** Clique no stepper: 1 = Lote, 2 = Itens, 3 = Componentes (do primeiro item pendente). */
-  irParaEtapa(numero: number): void {
-    if (numero === 1) return this.rolar("secao-lote");
-    if (numero === 2) return this.rolar("secao-itens");
-    const item =
-      this.lote.itens.find((i) => !i.componentes.length || !i.componentes.every(componenteValido)) ??
-      this.lote.itens[0];
-    if (!item) return this.rolar("secao-itens");
-    this.abertos.add(item);
-    this.rolar(`componentes-${this.chave(item)}`);
+  removerComponente(item: number, indice: number): void {
+    const c = this.lote().itens[item].componentes[indice];
+    if (!confirm(`Remover "${descreverComponente(c)}"?`)) return;
+    this.rascunho.atualizar((a) => a.lote.itens[item].componentes.splice(indice, 1));
+    this.versao.update((v) => v + 1);
+    this.retomarSeNecessario();
   }
 
-  irParaProblema(p: ProblemaLote): void {
-    if (p.item) this.abertos.add(p.item);
-    if (p.componente) this.abertos.add(p.componente);
-    if (p.componente) this.rolar(`componente-${this.chave(p.componente)}`);
-    else if (p.item) this.rolar(`item-${this.chave(p.item)}`);
-    else this.rolar(p.parte === "lote" ? "secao-lote" : "secao-itens");
+  /** Cancela o formulário aberto e volta para as opções (quando já há algo cadastrado). */
+  cancelar(form: NgForm): void {
+    this.editandoItem.set(null);
+    this.editandoComponente.set(null);
+    this.trocar(form, "escolha");
+    this.retomarSeNecessario();
   }
 
-  private rolar(id: string): void {
-    // espera o Angular mostrar o item/componente recém-aberto antes de rolar até ele
-    setTimeout(() => {
-      const alvo = document.getElementById(id);
-      alvo?.scrollIntoView({ behavior: "smooth", block: "start" });
-      alvo?.querySelector<HTMLElement>("input, select, textarea, button")?.focus({ preventScroll: true });
-    }, 50);
+  get podeCancelar(): boolean {
+    const lote = this.lote();
+    return lote.itens.length > 0 && lote.itens.every((i) => i.componentes.length > 0);
   }
 
-  // ---------- salvar ----------
+  /** Depois de remover algo, se faltar item ou componente, volta para a etapa que falta. */
+  private retomarSeNecessario(): void {
+    if (this.fase() === "escolha" && !this.podeCancelar) this.retomar();
+  }
 
-  salvar(form: NgForm): void {
+  // ---------- escolha ----------
+
+  adicionarOutroComponente(): void {
+    this.abrirComponente(null, null, this.itemAtual());
+  }
+
+  adicionarOutroItem(): void {
+    this.abrirItem(null);
+  }
+
+  concluir(): void {
     if (this.salvando()) return;
-
-    const problemas = problemasDoLote(this.lote);
-    this.problemas.set(problemas);
-    if (problemas.length || form.invalid) {
-      form.control.markAllAsTouched();
-      if (problemas.length) this.irParaProblema(problemas[0]);
+    const problemas = problemasDoLote(this.lote());
+    if (problemas.length) {
+      this.erro.set(`Antes de concluir: ${problemas[0].texto.toLowerCase()}.`);
       return;
     }
-
-    this.mudou();
     const anuncio = this.rascunho.anuncio();
     if (!anuncio.titulo.trim() || !anuncio.descricao.trim() || !anuncio.condicao) {
       this.erro.set("Faltam dados do anúncio. Volte para a tela anterior para completar.");
@@ -207,5 +288,20 @@ export class Lote {
         this.erro.set("Não foi possível salvar o anúncio. Tente novamente em instantes.");
       },
     });
+  }
+
+  // ---------- stepper e rolagem ----------
+
+  irParaEtapa(numero: number): void {
+    this.rolar(numero === 1 ? "resumo-lote" : numero === 2 ? "resumo-itens" : "etapa-" + this.fase());
+  }
+
+  private rolar(id: string): void {
+    setTimeout(() => {
+      const alvo = document.getElementById(id);
+      if (!alvo) return;
+      alvo.scrollIntoView({ behavior: "smooth", block: "start" });
+      alvo.querySelector<HTMLElement>("input, select, textarea")?.focus({ preventScroll: true });
+    }, 60);
   }
 }
