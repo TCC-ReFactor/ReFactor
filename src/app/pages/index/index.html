@@ -47,7 +47,8 @@
                 <p>O que a comunidade está destinando para reciclagem agora</p>
             </div>
 
-            <div class="carousel-wrap">
+            <div class="carousel-wrap" (mouseenter)="pausar(true)" (mouseleave)="pausar(false)"
+                (focusin)="pausar(true)" (focusout)="pausar(false)">
                 <button class="carousel-btn carousel-prev" type="button" (click)="rolar(-1)"
                     aria-label="Publicação anterior">
                     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">

@@ -1,4 +1,4 @@
-import { Component, ElementRef, signal, ViewChild } from '@angular/core';
+import { afterNextRender, Component, DestroyRef, ElementRef, inject, signal, ViewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 interface Publicacao {
@@ -29,6 +29,48 @@ export class Index {
     { titulo: 'Monitor LG UltraWide', autor: 'Rafael S.', foto: '/img/feed/monitor.png' },
   ];
 
+  /** Intervalo do avanço automático do carrossel. */
+  private readonly tempoAutomatico = 4000;
+  private timer: ReturnType<typeof setInterval> | null = null;
+  private pausado = false;
+
+  constructor() {
+    // Só no navegador (não durante a pré-renderização no servidor)
+    afterNextRender(() => this.iniciarAutomatico());
+    inject(DestroyRef).onDestroy(() => this.pararAutomatico());
+  }
+
+  private iniciarAutomatico(): void {
+    const reduzirMovimento = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduzirMovimento) return;
+    this.timer = setInterval(() => {
+      if (!this.pausado && document.visibilityState === 'visible') this.avancarAutomatico();
+    }, this.tempoAutomatico);
+  }
+
+  private pararAutomatico(): void {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+  }
+
+  /** Mouse em cima ou foco do teclado no carrossel: pausa o avanço automático. */
+  pausar(valor: boolean): void {
+    this.pausado = valor;
+  }
+
+  /** Anda um card; ao chegar no fim, volta para o primeiro. */
+  private avancarAutomatico(): void {
+    const trilho = this.trilho?.nativeElement;
+    if (!trilho) return;
+    const noFim = trilho.scrollLeft + trilho.clientWidth >= trilho.scrollWidth - 4;
+    if (noFim) {
+      trilho.scrollTo({ left: 0, behavior: 'smooth' });
+      this.ativo.set(0);
+    } else {
+      this.rolar(1);
+    }
+  }
+
   alternarTema(): void {
     this.escuro.update((v) => !v);
   }
@@ -39,6 +81,11 @@ export class Index {
     const card = trilho?.querySelector<HTMLElement>('.post-card');
     if (!trilho || !card) return;
     const passo = card.offsetWidth + parseFloat(getComputedStyle(trilho).columnGap || '0');
+    const noFim = trilho.scrollLeft + trilho.clientWidth >= trilho.scrollWidth - 4;
+    const noInicio = trilho.scrollLeft <= 4;
+    // dá a volta: depois do último vai para o primeiro, e antes do primeiro vai para o último
+    if (direcao === 1 && noFim) return trilho.scrollTo({ left: 0, behavior: 'smooth' });
+    if (direcao === -1 && noInicio) return trilho.scrollTo({ left: trilho.scrollWidth, behavior: 'smooth' });
     trilho.scrollBy({ left: direcao * passo, behavior: 'smooth' });
   }
 
