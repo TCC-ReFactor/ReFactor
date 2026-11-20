@@ -56,6 +56,9 @@ export class Lote {
 
   /** O lote salvo no rascunho (já cadastrado). */
   readonly lote = computed(() => this.rascunho.anuncio().lote);
+  readonly totalComponentes = computed(() =>
+    this.lote().itens.reduce((total, item) => total + item.componentes.length, 0),
+  );
 
   readonly fase = signal<Fase>("lote");
   /** Item ao qual os componentes estão sendo adicionados. */
@@ -71,6 +74,8 @@ export class Lote {
   readonly editandoComponente = signal<number | null>(null);
   /** Ao editar o lote depois de cadastrado, volta para esta fase. */
   private faseAntesDeEditarLote: Fase | null = null;
+  /** Quando o "Voltar" do componente abre o item, o "Avançar" do item volta ao componente. */
+  private voltarAoComponente = false;
 
   /** Muda a cada troca de formulário para recriar os campos (zera erros e valores). */
   readonly versao = signal(0);
@@ -112,8 +117,11 @@ export class Lote {
     this.fase.set("escolha");
   }
 
-  private trocar(form: NgForm | null, fase: Fase): void {
-    form?.resetForm();
+  /**
+   * Troca de etapa. Não usamos form.resetForm(): ele também apagaria os dados já digitados
+   * (o "Voltar" precisa preservá-los). Cada etapa é um formulário novo, criado pelo @switch.
+   */
+  private trocar(_form: NgForm | null, fase: Fase): void {
     this.erro.set("");
     this.versao.update((v) => v + 1);
     this.fase.set(fase);
@@ -163,6 +171,11 @@ export class Lote {
     return this.faseAntesDeEditarLote !== null;
   }
 
+  /** Editando o lote a partir das opções finais (aí o "Voltar" do lote cancela e volta às opções). */
+  get editandoLoteDasOpcoes(): boolean {
+    return this.faseAntesDeEditarLote === "escolha";
+  }
+
   // ---------- 2. item ----------
 
   abrirItem(indice: number | null, form: NgForm | null = null): void {
@@ -177,11 +190,16 @@ export class Lote {
     const indice = this.editandoItem();
 
     if (indice !== null) {
-      // edição: mantém os componentes e volta para as opções
+      // edição: mantém os componentes
       this.rascunho.atualizar((a) => {
         a.lote.itens[indice] = { ...item, componentes: a.lote.itens[indice].componentes };
       });
       this.editandoItem.set(null);
+      if (this.voltarAoComponente) {
+        // veio do "Voltar" do componente: segue para o componente que estava sendo preenchido
+        this.voltarAoComponente = false;
+        return this.trocar(form, "componente");
+      }
       return this.trocar(form, "escolha");
     }
 
@@ -231,6 +249,27 @@ export class Lote {
     this.rascunho.atualizar((a) => a.lote.itens[item].componentes.splice(indice, 1));
     this.versao.update((v) => v + 1);
     this.retomarSeNecessario();
+  }
+
+  /**
+   * "Voltar" de cada etapa:
+   * - item novo do primeiro ciclo → volta para o lote;
+   * - componente novo de um item sem componentes → volta para o item (mantendo o que já foi digitado);
+   * - em edição, ou vindo das opções finais → volta para as opções.
+   */
+  voltar(form: NgForm): void {
+    const fase = this.fase();
+    if (fase === "item" && this.editandoItem() === null && !this.podeCancelar) {
+      return this.editarLote(form);
+    }
+    if (fase === "componente" && this.editandoComponente() === null && !this.podeCancelar) {
+      this.voltarAoComponente = true;
+      this.editandoItem.set(this.itemAtual());
+      this.itemForm = clonar(this.lote().itens[this.itemAtual()]);
+      return this.trocar(form, "item");
+    }
+    this.voltarAoComponente = false;
+    this.cancelar(form);
   }
 
   /** Cancela o formulário aberto e volta para as opções (quando já há algo cadastrado). */
@@ -290,11 +329,7 @@ export class Lote {
     });
   }
 
-  // ---------- stepper e rolagem ----------
-
-  irParaEtapa(numero: number): void {
-    this.rolar(numero === 1 ? "resumo-lote" : numero === 2 ? "resumo-itens" : "etapa-" + this.fase());
-  }
+  // ---------- rolagem ----------
 
   private rolar(id: string): void {
     setTimeout(() => {

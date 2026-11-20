@@ -67,6 +67,15 @@
   height: 24px;
 }
 
+.secao__passo {
+  margin: 0 0 0.15rem;
+  color: var(--c-suave);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .secao__titulo {
   margin: 0;
   color: var(--c-rotulo);
@@ -321,6 +330,34 @@
   background: var(--c-header);
   color: #fff;
   font-weight: 800;
+}
+
+/* ===== REVISÃO (dentro das opções finais) ===== */
+.revisao {
+  border: 1px solid var(--c-linha);
+  border-radius: var(--raio-md, 12px);
+  background: var(--c-conteudo);
+}
+
+.revisao > summary {
+  padding: 0.9rem 1.1rem;
+  color: var(--c-rotulo);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.revisao > summary:focus-visible {
+  outline: 3px solid var(--verde-400);
+  outline-offset: 2px;
+}
+
+.revisao[open] > summary {
+  border-bottom: 1px solid var(--c-linha);
+}
+
+.revisao .resumo,
+.revisao .itens {
+  margin: 0.85rem;
 }
 
 /* ===== BOTÕES EXTRAS ===== */
