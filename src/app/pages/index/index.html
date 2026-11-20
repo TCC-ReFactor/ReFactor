@@ -13,7 +13,11 @@
                         stroke-linejoin="round" />
                 </svg>
             </button>
-            <a routerLink="/login" class="btn btn-outline" id="login-btn">Login</a>
+            @if (logado()) {
+                <a routerLink="/feed" class="btn btn-outline" id="login-btn">Anúncios</a>
+            } @else {
+                <a routerLink="/login" class="btn btn-outline" id="login-btn">Login</a>
+            }
         </div>
     </header>
 
@@ -47,8 +51,7 @@
                 <p>O que a comunidade está destinando para reciclagem agora</p>
             </div>
 
-            <div class="carousel-wrap" (mouseenter)="pausar(true)" (mouseleave)="pausar(false)"
-                (focusin)="pausar(true)" (focusout)="pausar(false)">
+            <div class="carousel-wrap" (focusin)="aoFocar($event)" (focusout)="pausar(false)">
                 <button class="carousel-btn carousel-prev" type="button" (click)="rolar(-1)"
                     aria-label="Publicação anterior">
                     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -58,13 +61,14 @@
                 </button>
 
                 <ul class="carousel-track" #trilho (scroll)="aoRolar()">
-                    @for (post of publicacoes; track post.titulo) {
-                        <li class="post-card">
-                            <img class="post-foto" [src]="post.foto" [alt]="post.titulo" loading="lazy" />
+                    <!-- 3 cópias da lista: o carrossel anda sem fim e volta para a cópia do meio sem o usuário perceber -->
+                    @for (slide of slides; track $index) {
+                        <li class="post-card" [attr.aria-hidden]="slide.copia ? 'true' : null">
+                            <img class="post-foto" [src]="slide.post.foto" [alt]="slide.copia ? '' : slide.post.titulo" />
                             <div class="post-body">
-                                <p class="post-title">{{ post.titulo }}</p>
-                                <p class="post-meta">Publicado por {{ post.autor }}</p>
-                                <a class="post-link" routerLink="/feed">Ver mais...</a>
+                                <p class="post-title">{{ slide.post.titulo }}</p>
+                                <p class="post-meta">Publicado por {{ slide.post.autor }}</p>
+                                <a class="post-link" routerLink="/feed" [attr.tabindex]="slide.copia ? -1 : null">Ver mais...</a>
                             </div>
                         </li>
                     }

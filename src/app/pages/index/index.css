@@ -203,7 +203,7 @@ h1, h2, h3 {
   scroll-behavior: smooth;
   scrollbar-width: none;
   padding: 0.25rem 0.8rem 0.85rem;
-  /* "center" cortava o primeiro card quando eles não cabem; as margens automáticas centralizam sem cortar */
+  /* os cards sempre passam da largura (lista repetida 3x), então começam da esquerda */
   justify-content: flex-start;
   width: 100%;
   min-height: 250px;
@@ -235,9 +235,6 @@ h1, h2, h3 {
   box-shadow: var(--sombra-card);
   border: 1px solid rgba(15, 58, 32, 0.06);
 }
-
-.post-card:first-child { margin-left: auto; }
-.post-card:last-child { margin-right: auto; }
 
 .post-foto {
   display: block;

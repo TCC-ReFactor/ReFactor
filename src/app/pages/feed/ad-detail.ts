@@ -3,6 +3,7 @@ import { FormsModule } from "@angular/forms";
 import { AuthService } from "../../auth/auth.service";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { ADS, Ad, formatBRL, initials } from "./ads-data";
+import { TemaService } from "../../tema.service";
 
 @Component({
   selector: "app-ad-detail",
@@ -28,7 +29,9 @@ export class AdDetail {
   readonly photoIndexes = [0, 1, 2];
   readonly currentPhoto = signal(0);
   readonly searchTerm = signal("");
-  readonly temaEscuro = signal(false);
+  private readonly tema = inject(TemaService);
+  /** Tema do site inteiro (o mesmo em todas as páginas). */
+  readonly temaEscuro = this.tema.escuro;
 
   formatBRL = formatBRL;
   initials = initials;
@@ -38,7 +41,7 @@ export class AdDetail {
   }
 
   toggleTheme(): void {
-    this.temaEscuro.update((dark) => !dark);
+    this.tema.alternar();
   }
 
   search(): void {

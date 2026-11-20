@@ -402,19 +402,23 @@ h1, h2, h3 {
 
 /* =========== (Login / CadastroUser) =========== */
 
+/* A página ocupa exatamente a tela: nada de rolar a página no computador */
 .login-page {
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(1.25rem, 4vw, 3rem);
+  padding: clamp(1rem, 3vw, 2.5rem);
   background: url("/img/refac_wallpaper.png") center/cover no-repeat;
 }
 
 .login-shell {
   width: 100%;
   max-width: 1320px;
-  min-height: 760px;
+  height: 100%;
+  max-height: 760px;
   display: grid;
   grid-template-columns: 1.05fr 0.95fr;
   border-radius: 36px;
@@ -426,11 +430,14 @@ h1, h2, h3 {
 /* ----- Lado esquerdo: formulário ----- */
 
 .login-side {
+  min-height: 0;
+  /* se a tela for muito baixa, só o formulário rola, dentro do cartão */
+  overflow-y: auto;
   background: var(--verde-100);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(2.5rem, 5vw, 4.5rem);
+  padding: clamp(1.5rem, 4vw, 4rem);
 }
 
 .login-card {
@@ -580,9 +587,19 @@ h1, h2, h3 {
 /* ----- Responsivo ----- */
 
 @media (max-width: 760px) {
+  /* no celular o conteúdo empilha e a página rola normalmente */
+  .login-page {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
   .login-shell {
     grid-template-columns: 1fr;
-    min-height: 0;
+    height: auto;
+    max-height: none;
+  }
+  .login-side {
+    overflow: visible;
   }
   .login-brand {
     order: -1;

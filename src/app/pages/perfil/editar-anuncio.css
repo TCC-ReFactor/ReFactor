@@ -758,3 +758,57 @@
 .resumo dd {
   min-width: 0;
 }
+
+/* =========== Tema escuro (mesmos verdes do site, escuros) =========== */
+:host(.escuro) .editar {
+  --e-header: #07110b;
+  --e-linha: rgba(182, 255, 193, 0.14);
+  --e-erro: #ff9b9b;
+  --e-erro-fundo: rgba(255, 120, 120, 0.14);
+  --fundo: #0d1712;
+  --fundo-alt: #0f1d15;
+  --texto: #e8f2ea;
+  --cinza-texto: #9fb3a5;
+  --verde-100: #14301f;
+
+  /* campos dos formulários */
+  --campo-fundo: #1b2f23;
+  --campo-fundo-foco: #20382a;
+  --campo-borda: #3d5a47;
+  --campo-rotulo: #b6ffc1;
+  --campo-texto: #e8f2ea;
+  --campo-suave: #9fb3a5;
+  color-scheme: dark;
+}
+
+:host(.escuro) .editar-header {
+  color: #fff;
+}
+
+:host(.escuro) .editar-card,
+:host(.escuro) .editar-status,
+:host(.escuro) .componente,
+:host(.escuro) .componente.is-aberto {
+  background: #17291f;
+}
+
+:host(.escuro) .editar-intro__rotulo,
+:host(.escuro) .btn--secundario,
+:host(.escuro) .abas__aba:hover,
+:host(.escuro) .abas__aba.is-ativa,
+:host(.escuro) .editar-status--erro h2 {
+  color: var(--verde-400);
+}
+
+:host(.escuro) .editar-intro__titulo {
+  color: #e8f2ea;
+}
+
+:host(.escuro) .btn--secundario {
+  border-color: var(--verde-400);
+}
+
+:host(.escuro) .aviso--sucesso,
+:host(.escuro) .abas__contador {
+  color: var(--verde-200);
+}

@@ -1,6 +1,6 @@
 import { Component, inject } from "@angular/core";
 import { FormsModule, NgForm } from "@angular/forms";
-import { Router } from "@angular/router";
+import { ActivatedRoute, Router } from "@angular/router";
 import { AnuncioCampos } from "../../../anuncio/campos/anuncio-campos";
 import { AnuncioRascunhoService } from "../../../anuncio/anuncio-rascunho.service";
 import { AnuncioForm, clonar } from "../../../anuncio/anuncio.model";
@@ -16,7 +16,16 @@ export class Anuncio {
   private readonly router = inject(Router);
   private readonly rascunho = inject(AnuncioRascunhoService);
 
-  readonly dados: AnuncioForm = { ...clonar(this.rascunho.anuncio()), fotos: this.rascunho.anuncio().fotos };
+  readonly dados: AnuncioForm;
+
+  constructor() {
+    // Botão "Anunciar" (?novo=1): começa um anúncio do zero, sem sobras de uma tentativa anterior
+    if (inject(ActivatedRoute).snapshot.queryParamMap.has("novo")) {
+      this.rascunho.limpar();
+      void this.router.navigate([], { queryParams: {}, replaceUrl: true });
+    }
+    this.dados = { ...clonar(this.rascunho.anuncio()), fotos: this.rascunho.anuncio().fotos };
+  }
 
   sincronizar(): void {
     const { titulo, condicao, descricao, preco, fotos } = this.dados;

@@ -1,6 +1,7 @@
-import { Component, EventEmitter, Input, Output, signal } from "@angular/core";
+import { Component, EventEmitter, Input, Output, signal, inject } from "@angular/core";
 import { NgTemplateOutlet } from "@angular/common";
 import { RouterLink } from "@angular/router";
+import { TemaService } from "../../../tema.service";
 
 interface Etapa {
   numero: number;
@@ -19,16 +20,13 @@ export class CadastroLayout {
   @Input() voltar = "/feed";
   /** 0 = sem stepper (tela do anúncio); 1 = Lote; 2 = Itens; 3 = Componentes. */
   @Input() etapa = 0;
-  /**
-   * Opcional: quais etapas já estão completas (índice 0 = Lote...). Quando informado,
-   * o ✓ segue esta lista em vez de "todas antes da etapa atual".
-   */
-  @Input() feitas: boolean[] | null = null;
   /** Quando true, cada etapa vira um botão que emite `irPara` (atalho dentro da mesma página). */
   @Input() navegavel = false;
   @Output() readonly irPara = new EventEmitter<number>();
 
-  readonly escuro = signal(false);
+  private readonly tema = inject(TemaService);
+  /** Tema do site inteiro (o mesmo em todas as páginas). */
+  readonly escuro = this.tema.escuro;
 
   readonly etapas: Etapa[] = [
     { numero: 1, rotulo: "Cadastro de Lote" },
@@ -37,10 +35,10 @@ export class CadastroLayout {
   ];
 
   feita(numero: number): boolean {
-    return this.feitas ? Boolean(this.feitas[numero - 1]) : numero < this.etapa;
+    return numero < this.etapa;
   }
 
   alternarTema(): void {
-    this.escuro.update((v) => !v);
+    this.tema.alternar();
   }
 }

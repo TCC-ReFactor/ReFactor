@@ -2,7 +2,7 @@
   <!--  HEADER (fixo, igual às demais páginas)  -->
 
   <header class="site-header site-header--app">
-    <a routerLink="/index" class="site-logo" aria-label="ReFactor - página inicial">
+    <a routerLink="/feed" class="site-logo" aria-label="ReFactor - ir para os anúncios">
       <img class="site-logo__image" src="../../../assets/img/Logo (1).png" alt="ReFactor logo" />
     </a>
 
@@ -16,7 +16,7 @@
 
     <div class="site-header__actions">
       <!-- Acesso à página de criação de anúncios -->
-      <a routerLink="/cadastro/anuncio" class="btn btn--outline btn--create-ad" id="create-ad-link" aria-label="Criar novo anúncio">
+      <a routerLink="/cadastro/anuncio" [queryParams]="{ novo: 1 }" class="btn btn--outline btn--create-ad" id="create-ad-link" aria-label="Criar novo anúncio">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         Anunciar
       </a>
@@ -38,7 +38,7 @@
       <!--  BARRA DE VOLTAR  -->
 
       <div class="ad-detail__topbar">
-        <a routerLink="/index" class="back-link" aria-label="Voltar para o feed">
+        <a routerLink="/feed" class="back-link" aria-label="Voltar para o feed">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           Anúncio
         </a>

@@ -31,6 +31,8 @@ export type UpdateAdRequest = Pick<
   "title" | "description" | "price" | "condition"
 >;
 
+export type UpdateProfileRequest = Pick<UserProfile, "nome" | "cargo" | "email">;
+
 interface ProfileResponse {
   result: Omit<UserProfile, "login">;
 }
@@ -67,6 +69,25 @@ export class AccountService {
           ...result,
           login: this.authService.getLogin() ?? undefined,
         })),
+      );
+  }
+
+  /**
+   * Salva nome, cargo e e-mail do responsável (PUT /profile/:id, no mesmo padrão da leitura).
+   * Se a API responder com o perfil atualizado, usamos a resposta; senão, os dados enviados.
+   */
+  updateMyProfile(responsibleId: number, changes: UpdateProfileRequest): Observable<Partial<UserProfile>> {
+    const endpoint = this.apiConfig.endpoints.profileById.replace(/\/$/, "");
+    return this.http
+      .put<ProfileResponse | Partial<UserProfile> | null>(
+        apiUrl(this.apiConfig, `${endpoint}/${encodeURIComponent(responsibleId)}`),
+        changes,
+      )
+      .pipe(
+        map((response) => {
+          const salvo = response && "result" in response ? response.result : response;
+          return { ...changes, ...(salvo ?? {}) };
+        }),
       );
   }
 

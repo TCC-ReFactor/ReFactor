@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { AuthService } from "../../auth/auth.service";
-import { ActivatedRoute, RouterLink } from "@angular/router";
+import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import {
   ADS,
   AdCategory,
@@ -12,6 +12,7 @@ import {
   formatBRL,
   initials,
 } from "./ads-data";
+import { TemaService } from "../../tema.service";
 
 @Component({
   selector: "app-feed",
@@ -21,9 +22,11 @@ import {
 })
 export class Feed {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
 
   /** Iniciais de quem está logado, para o avatar do topo (ex.: "admin@technova" → "AD"). */
-  readonly minhasIniciais = (inject(AuthService).getLogin() ?? "")
+  readonly minhasIniciais = (this.auth.getLogin() ?? "")
     .replace(/@.*/, "")
     .split(/[\s._-]+/)
     .filter(Boolean)
@@ -52,7 +55,9 @@ export class Feed {
   readonly priceOrder = signal<PriceSortOrder>("padrao");
   readonly selectedCategories = signal(new Set<AdCategory>(this.categories.map(({ value }) => value)));
   readonly selectedConditions = signal(new Set<AdCondition>(["usado", "avarias"]));
-  readonly temaEscuro = signal(false);
+  private readonly tema = inject(TemaService);
+  /** Tema do site inteiro (o mesmo em todas as páginas). */
+  readonly temaEscuro = this.tema.escuro;
 
   readonly filteredAds = computed(() => {
     const term = this.searchTerm().trim().toLocaleLowerCase("pt-BR");
@@ -113,6 +118,12 @@ export class Feed {
   }
 
   toggleTheme(): void {
-    this.temaEscuro.update((dark) => !dark);
+    this.tema.alternar();
+  }
+
+  /** Botão "Sair": encerra a sessão e volta para o login. */
+  sair(): void {
+    this.auth.logout();
+    void this.router.navigateByUrl("/login");
   }
 }

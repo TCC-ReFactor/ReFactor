@@ -7,6 +7,22 @@
       </svg>
     </a>
     <h1 class="perfil-header__titulo">Meu perfil</h1>
+    <button class="perfil-header__btn perfil-header__tema" type="button" (click)="tema.alternar()"
+      [attr.aria-label]="tema.escuro() ? 'Usar tema claro' : 'Usar tema escuro'" [attr.aria-pressed]="tema.escuro()"
+      [title]="tema.escuro() ? 'Tema claro' : 'Tema escuro'">
+      @if (tema.escuro()) {
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.6" />
+          <path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+            stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      } @else {
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" stroke="currentColor" stroke-width="1.6"
+            stroke-linejoin="round" />
+        </svg>
+      }
+    </button>
     <button class="perfil-header__btn perfil-header__sair" type="button" (click)="logout()" aria-label="Sair da conta">
       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path d="M10 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H10" stroke="currentColor"
@@ -63,6 +79,28 @@
       @if (profile?.cargo) {
         <p class="perfil-cargo">{{ profile?.cargo }}</p>
       }
+      @if (profile) {
+        <div class="perfil-acoes">
+          <button class="perfil-acao" type="button" (click)="abrirEdicao()" [disabled]="editando">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 20h4L19 9l-4-4L4 16v4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+            </svg>
+            Editar perfil
+          </button>
+          <button class="perfil-acao" type="button" (click)="compartilhar()">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="18" cy="5.5" r="2.5" stroke="currentColor" stroke-width="1.6" />
+              <circle cx="6" cy="12" r="2.5" stroke="currentColor" stroke-width="1.6" />
+              <circle cx="18" cy="18.5" r="2.5" stroke="currentColor" stroke-width="1.6" />
+              <path d="m8.2 10.8 7.6-4.1m-7.6 6.5 7.6 4.1" stroke="currentColor" stroke-width="1.6" />
+            </svg>
+            Compartilhar perfil
+          </button>
+        </div>
+        @if (avisoCompartilhar) {
+          <p class="perfil-aviso" role="status">{{ avisoCompartilhar }}</p>
+        }
+      }
     </section>
 
     <div class="perfil-conteudo">
@@ -77,6 +115,31 @@
         <section class="perfil-bloco" aria-labelledby="titulo-dados">
           <h2 class="perfil-bloco__titulo" id="titulo-dados">Meus dados</h2>
 
+          @if (editando) {
+            <form class="editar-perfil" (ngSubmit)="salvarEdicao()" novalidate>
+              <label class="editar-perfil__campo">
+                <span>Nome</span>
+                <input type="text" name="nome" [(ngModel)]="edicao.nome" required maxlength="80" autocomplete="name" />
+              </label>
+              <label class="editar-perfil__campo">
+                <span>Cargo</span>
+                <input type="text" name="cargo" [(ngModel)]="edicao.cargo" maxlength="60" autocomplete="organization-title" />
+              </label>
+              <label class="editar-perfil__campo editar-perfil__campo--largo">
+                <span>E-mail</span>
+                <input type="email" name="email" [(ngModel)]="edicao.email" maxlength="80" autocomplete="email" />
+              </label>
+              @if (erroEdicao) {
+                <p class="perfil-status perfil-status--erro editar-perfil__campo--largo" role="alert">{{ erroEdicao }}</p>
+              }
+              <div class="editar-perfil__acoes">
+                <button class="perfil-acao" type="button" (click)="cancelarEdicao()" [disabled]="salvando">Cancelar</button>
+                <button class="btn btn--primario" type="submit" [disabled]="salvando">
+                  {{ salvando ? "Salvando..." : "Salvar" }}
+                </button>
+              </div>
+            </form>
+          } @else {
           <dl class="dados-grade">
             <div class="dado">
               <dt class="dado__label">Nome</dt>
@@ -93,6 +156,7 @@
               </div>
             }
           </dl>
+          }
         </section>
 
         @if (profile.is_admin) {

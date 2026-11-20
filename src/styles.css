@@ -440,26 +440,28 @@ h1, h2, h3 {
   transform-origin: center;
 }
 
+/* Tema escuro: os mesmos verdes do site, só que escuros (igual à página inicial e ao login) */
 .marketplace--escuro {
-  --verde-950: #000000;
-  --verde-900: #2f2f2f;
-  --verde-800: #454746;
-  --verde-700: #454746;
-  --verde-100: #4d4d4d;
-  --texto: #ffffff;
-  --fundo: #3d3d3d;
-  --fundo-alt: #3d3d3d;
-  --branco: #4d4d4d;
-  --cinza-texto: #b7c3ba;
-  --cinza-claro: #454746;
-  --market-black: #000000;
-  --market-dark: #2F2F2F;
-  --market-mid: #454746;
+  --verde-950: #07110b;
+  --verde-900: #0f1d15;
+  --verde-800: #14512c;
+  --verde-700: #1c6b3a;
+  --verde-100: #14301f;
+  --texto: #e8f2ea;
+  --fundo: #0d1712;
+  --fundo-alt: #0f1d15;
+  --branco: #17291f;
+  --cinza-texto: #9fb3a5;
+  --cinza-claro: #2a4033;
+  --market-black: #07110b;
+  --market-dark: #17291f;
+  --market-mid: #20382a;
   --market-green: #37C261;
-  --market-bg: #3D3D3D;
-  --market-surface: #4D4D4D;
-  --market-text: #ffffff;
-  --market-muted: #b7c3ba;
+  --market-bg: #0d1712;
+  --market-surface: #17291f;
+  --market-text: #e8f2ea;
+  --market-muted: #9fb3a5;
+  color-scheme: dark;
 }
 
 .marketplace {
@@ -595,4 +597,23 @@ h1, h2, h3 {
 @media (max-width: 520px) {
   .site-header { flex-wrap: wrap; }
   .post-card { width: 168px; }
+}
+
+/* Tema escuro do site inteiro: fundo da página (o TemaService põe a classe "escuro" no <html>) */
+html.escuro {
+  color-scheme: dark;
+}
+
+html.escuro body {
+  background: #0d1712;
+  color: #e8f2ea;
+}
+
+/* No escuro, --branco vira a cor dos cartões; botões de contorno continuam com texto claro */
+.marketplace--escuro .btn--outline,
+.marketplace--escuro .btn--ghost,
+.marketplace--escuro .user-avatar,
+.marketplace--escuro .avatar,
+.marketplace--escuro .back-link {
+  color: var(--market-text);
 }

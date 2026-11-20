@@ -10,6 +10,7 @@ import {
   CreateOrganizationResponse,
   OrganizationService,
 } from "../../../auth/organization.service";
+import { TemaService } from "../../../tema.service";
 
 interface BrasilApiCepResponse {
   street: string;
@@ -67,10 +68,12 @@ export class CadastroUser {
     senha: "",
   };
 
-  readonly escuro = signal(false);
+  private readonly tema = inject(TemaService);
+  /** Tema do site inteiro (o mesmo em todas as páginas). */
+  readonly escuro = this.tema.escuro;
 
   alternarTema(): void {
-    this.escuro.update((v) => !v);
+    this.tema.alternar();
   }
 
   goToStep(step: 1 | 2): void {

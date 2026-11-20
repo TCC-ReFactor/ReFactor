@@ -21,6 +21,7 @@ import { AnuncioCampos } from "../../anuncio/campos/anuncio-campos";
 import { ComponenteCampos } from "../../anuncio/campos/componente-campos";
 import { ItemCampos } from "../../anuncio/campos/item-campos";
 import { LoteCampos } from "../../anuncio/campos/lote-campos";
+import { TemaService } from "../../tema.service";
 
 type Aba = "anuncio" | "lote" | "itens";
 
@@ -32,12 +33,15 @@ interface Problema {
 }
 
 @Component({
+  host: { "[class.escuro]": "tema.escuro()" },
   selector: "app-editar-anuncio",
   imports: [FormsModule, RouterLink, AnuncioCampos, LoteCampos, ItemCampos, ComponenteCampos],
   templateUrl: "./editar-anuncio.html",
   styleUrl: "./editar-anuncio.css",
 })
 export class EditarAnuncio implements OnInit {
+  /** Tema do site inteiro (claro/escuro). */
+  protected readonly tema = inject(TemaService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly api = inject(AnuncioApiService);

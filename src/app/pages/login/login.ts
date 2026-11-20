@@ -1,7 +1,8 @@
-import { ChangeDetectorRef, Component, signal } from "@angular/core";
+import { ChangeDetectorRef, Component, signal, inject } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Router, RouterLink } from "@angular/router";
 import { AuthService } from "../../auth/auth.service";
+import { TemaService } from "../../tema.service";
 
 @Component({
   selector: "app-login",
@@ -15,7 +16,9 @@ export class Login {
   senha = "";
   errorMessage = "";
   isSubmitting = false;
-  readonly escuro = signal(false);
+  private readonly tema = inject(TemaService);
+  /** Tema do site inteiro (o mesmo em todas as páginas). */
+  readonly escuro = this.tema.escuro;
   readonly ajudaSenha = signal(false);
 
   constructor(
@@ -25,7 +28,7 @@ export class Login {
   ) {}
 
   alternarTema(): void {
-    this.escuro.update((v) => !v);
+    this.tema.alternar();
   }
 
   submitLogin(): void {
@@ -44,7 +47,7 @@ export class Login {
         const destination =
           typeof returnUrl === "string" && returnUrl.startsWith("/")
             ? returnUrl
-            : "/perfil";
+            : "/feed";
 
         void this.router.navigateByUrl(destination);
       },

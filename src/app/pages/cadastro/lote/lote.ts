@@ -84,29 +84,27 @@ export class Lote {
 
   // ---------- stepper ----------
 
+  /**
+   * Etapa destacada no stepper (1 Lote, 2 Itens, 3 Componentes). As anteriores ficam verdes,
+   * a atual em destaque e as seguintes apagadas — como nas páginas separadas de antes.
+   * A tela de opções (depois de cadastrar um componente) ainda faz parte da etapa 3.
+   */
   readonly etapa = computed(() => {
     const fase = this.fase();
     if (fase === "lote") return 1;
     if (fase === "item") return 2;
-    if (fase === "componente") return 3;
-    return 4; // escolha: tudo cadastrado, as três etapas com ✓
-  });
-
-  readonly feitas = computed(() => {
-    const lote = this.lote();
-    const temItem = lote.itens.length > 0;
-    const todosComComponente = temItem && lote.itens.every((i) => i.componentes.length > 0);
-    return [loteValido(lote) && this.fase() !== "lote", temItem, todosComComponente];
+    return 3;
   });
 
   constructor() {
-    this.retomar();
+    // Sempre começa pela etapa 1 (Cadastro de Lote), com o que já foi digitado preenchido.
+    this.fase.set("lote");
   }
 
-  /** Ao abrir (ou recarregar) a página, continua de onde parou. */
+  /** Vai para a etapa que falta depois do lote (item, componente ou as opções finais). */
   private retomar(): void {
     const lote = this.lote();
-    if (!loteValido(lote)) return this.fase.set("lote");
+    if (!loteValido(lote)) return this.trocar(null, "lote");
     if (!lote.itens.length) return this.abrirItem(null);
     const semComponente = lote.itens.findIndex((i) => !i.componentes.length);
     if (semComponente !== -1) {
@@ -114,7 +112,7 @@ export class Lote {
       return this.abrirComponente(null);
     }
     this.itemAtual.set(lote.itens.length - 1);
-    this.fase.set("escolha");
+    this.trocar(null, "escolha");
   }
 
   /**
@@ -152,7 +150,9 @@ export class Lote {
       this.erro.set("");
       return;
     }
-    this.abrirItem(null, form);
+    // Primeira vez no lote: item novo. Se já havia itens (voltou para o lote), segue de onde parou.
+    if (!this.lote().itens.length) return this.abrirItem(null, form);
+    this.retomar();
   }
 
   editarLote(form: NgForm | null): void {
@@ -259,7 +259,8 @@ export class Lote {
    */
   voltar(form: NgForm): void {
     const fase = this.fase();
-    if (fase === "item" && this.editandoItem() === null && !this.podeCancelar) {
+    // item ainda no primeiro ciclo (mesmo que tenha vindo do "Voltar" do componente): volta para o lote
+    if (fase === "item" && !this.podeCancelar) {
       return this.editarLote(form);
     }
     if (fase === "componente" && this.editandoComponente() === null && !this.podeCancelar) {

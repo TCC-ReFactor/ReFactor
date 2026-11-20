@@ -1,5 +1,7 @@
 import { afterNextRender, Component, DestroyRef, ElementRef, inject, signal, ViewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../auth/auth.service';
+import { TemaService } from '../../tema.service';
 
 interface Publicacao {
   titulo: string;
@@ -17,8 +19,14 @@ interface Publicacao {
 export class Index {
   @ViewChild('trilho') private trilho?: ElementRef<HTMLUListElement>;
 
-  readonly escuro = signal(false);
-  /** Card mais próximo do centro do carrossel (ponto destacado). */
+  private readonly auth = inject(AuthService);
+
+  private readonly tema = inject(TemaService);
+  /** Tema do site inteiro (o mesmo em todas as páginas). */
+  readonly escuro = this.tema.escuro;
+  /** Com sessão salva, o botão do topo leva aos anúncios em vez do login. */
+  readonly logado = signal(false);
+  /** Publicação mais próxima do centro do carrossel (ponto destacado). */
   readonly ativo = signal(0);
 
   readonly publicacoes: Publicacao[] = [
@@ -29,76 +37,75 @@ export class Index {
     { titulo: 'Monitor LG UltraWide', autor: 'Rafael S.', foto: '/img/feed/monitor.png' },
   ];
 
-  /** Intervalo do avanço automático do carrossel. */
-  private readonly tempoAutomatico = 4000;
-  private timer: ReturnType<typeof setInterval> | null = null;
+  /**
+   * A lista aparece 3 vezes seguidas. O usuário fica sempre na cópia do meio: quando a rolagem
+   * passa para a 1ª ou a 3ª cópia, pulamos (sem animação) para o mesmo card na cópia do meio.
+   * Assim o carrossel anda sem fim, mesmo numa tela larga onde todos os cards caberiam.
+   */
+  readonly slides = [0, 1, 2].flatMap((copia) =>
+    this.publicacoes.map((post) => ({ post, copia: copia !== 1 })),
+  );
+
+  /** Velocidade do deslize automático (pixels por segundo). */
+  private readonly velocidade = 45;
+  private quadro = 0;
+  private ultimoQuadro = 0;
+  /** Posição exata do deslize (scrollLeft arredonda; guardamos o valor com fração). */
+  private posicao = 0;
+  /** Depois de uma seta ou ponto, o deslize espera a animação dela terminar. */
+  private esperarAte = 0;
+  private fimDaRolagem: ReturnType<typeof setTimeout> | null = null;
   private pausado = false;
 
   constructor() {
     // Só no navegador (não durante a pré-renderização no servidor)
-    afterNextRender(() => this.iniciarAutomatico());
-    inject(DestroyRef).onDestroy(() => this.pararAutomatico());
+    afterNextRender(() => {
+      this.logado.set(this.auth.isAuthenticated());
+      this.irPara(0, false);
+      this.iniciarAutomatico();
+    });
+    inject(DestroyRef).onDestroy(() => {
+      // no servidor (SSR) a animação nunca começa e cancelAnimationFrame não existe
+      if (this.quadro) cancelAnimationFrame(this.quadro);
+      if (this.fimDaRolagem) clearTimeout(this.fimDaRolagem);
+    });
   }
 
-  private iniciarAutomatico(): void {
-    const reduzirMovimento = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduzirMovimento) return;
-    this.timer = setInterval(() => {
-      if (!this.pausado && document.visibilityState === 'visible') this.avancarAutomatico();
-    }, this.tempoAutomatico);
+  alternarTema(): void {
+    this.tema.alternar();
   }
 
-  private pararAutomatico(): void {
-    if (this.timer) clearInterval(this.timer);
-    this.timer = null;
+  /** Foco pelo teclado (Tab) dentro do carrossel: pausa o deslize. Clique do mouse não pausa. */
+  aoFocar(evento: FocusEvent): void {
+    this.pausado = (evento.target as Element | null)?.matches(':focus-visible') ?? false;
   }
 
-  /** Mouse em cima ou foco do teclado no carrossel: pausa o avanço automático. */
   pausar(valor: boolean): void {
     this.pausado = valor;
   }
 
-  /** Anda um card; ao chegar no fim, volta para o primeiro. */
-  private avancarAutomatico(): void {
-    const trilho = this.trilho?.nativeElement;
-    if (!trilho) return;
-    const noFim = trilho.scrollLeft + trilho.clientWidth >= trilho.scrollWidth - 4;
-    if (noFim) {
-      trilho.scrollTo({ left: 0, behavior: 'smooth' });
-      this.ativo.set(0);
-    } else {
-      this.rolar(1);
-    }
-  }
-
-  alternarTema(): void {
-    this.escuro.update((v) => !v);
-  }
-
-  /** Setas: anda um card para o lado. */
+  /** Setas: anda um card para o lado, sem fim. */
   rolar(direcao: 1 | -1): void {
     const trilho = this.trilho?.nativeElement;
-    const card = trilho?.querySelector<HTMLElement>('.post-card');
-    if (!trilho || !card) return;
-    const passo = card.offsetWidth + parseFloat(getComputedStyle(trilho).columnGap || '0');
-    const noFim = trilho.scrollLeft + trilho.clientWidth >= trilho.scrollWidth - 4;
-    const noInicio = trilho.scrollLeft <= 4;
-    // dá a volta: depois do último vai para o primeiro, e antes do primeiro vai para o último
-    if (direcao === 1 && noFim) return trilho.scrollTo({ left: 0, behavior: 'smooth' });
-    if (direcao === -1 && noInicio) return trilho.scrollTo({ left: trilho.scrollWidth, behavior: 'smooth' });
-    trilho.scrollBy({ left: direcao * passo, behavior: 'smooth' });
+    if (!trilho) return;
+    this.esperarAte = performance.now() + 700;
+    this.normalizar(); // garante que há cards dos dois lados antes de andar
+    trilho.scrollBy({ left: direcao * this.passo(), behavior: 'smooth' });
   }
 
-  /** Pontos: vai direto para um card. */
-  irPara(indice: number): void {
+  /** Pontos: vai direto para uma publicação (na cópia do meio). */
+  irPara(indice: number, animar = true): void {
     const trilho = this.trilho?.nativeElement;
-    const card = trilho?.querySelectorAll<HTMLElement>('.post-card')[indice];
+    const card = trilho?.querySelectorAll<HTMLElement>('.post-card')[this.publicacoes.length + indice];
     if (!trilho || !card) return;
-    trilho.scrollTo({ left: card.offsetLeft - trilho.offsetLeft, behavior: 'smooth' });
+    const esquerda = card.offsetLeft - trilho.offsetLeft - (trilho.clientWidth - card.offsetWidth) / 2;
+    if (animar) this.esperarAte = performance.now() + 900;
+    trilho.scrollTo({ left: esquerda, behavior: animar ? 'smooth' : 'instant' });
+    this.posicao = trilho.scrollLeft;
     this.ativo.set(indice);
   }
 
-  /** Ao rolar, destaca o ponto do card que está mais ao centro. */
+  /** Ao rolar: destaca o ponto do card do centro e, quando a rolagem para, volta à cópia do meio. */
   aoRolar(): void {
     const trilho = this.trilho?.nativeElement;
     if (!trilho) return;
@@ -113,6 +120,54 @@ export class Index {
         melhor = i;
       }
     });
-    this.ativo.set(melhor);
+    this.ativo.set(melhor % this.publicacoes.length);
+
+    if (this.fimDaRolagem) clearTimeout(this.fimDaRolagem);
+    this.fimDaRolagem = setTimeout(() => this.normalizar(), 150);
+  }
+
+  /** Deslize contínuo e automático, quadro a quadro. */
+  private iniciarAutomatico(): void {
+    const quadro = (agora: number) => {
+      this.quadro = requestAnimationFrame(quadro);
+      const tempo = this.ultimoQuadro ? Math.min(agora - this.ultimoQuadro, 100) : 0;
+      this.ultimoQuadro = agora;
+      const trilho = this.trilho?.nativeElement;
+      if (!trilho) return;
+      // pausado, ou uma seta/ponto ainda animando: só acompanha a posição atual
+      if (this.pausado || agora < this.esperarAte) {
+        this.posicao = trilho.scrollLeft;
+        return;
+      }
+      // se a pessoa rolou com o dedo/mouse, continua de onde ela parou
+      if (Math.abs(trilho.scrollLeft - this.posicao) > 2) this.posicao = trilho.scrollLeft;
+      this.posicao += (this.velocidade * tempo) / 1000;
+      const larguraCopia = this.passo() * this.publicacoes.length;
+      if (larguraCopia && this.posicao > larguraCopia * 1.5) this.posicao -= larguraCopia;
+      trilho.scrollTo({ left: this.posicao, behavior: 'instant' });
+    };
+    this.quadro = requestAnimationFrame(quadro);
+  }
+
+  /** Largura de um card + o espaço entre eles. */
+  private passo(): number {
+    const trilho = this.trilho?.nativeElement;
+    const card = trilho?.querySelector<HTMLElement>('.post-card');
+    if (!trilho || !card) return 0;
+    return card.offsetWidth + parseFloat(getComputedStyle(trilho).columnGap || '0');
+  }
+
+  /** Se a rolagem saiu da cópia do meio, pula para o card equivalente nela (sem animação). */
+  private normalizar(): void {
+    const trilho = this.trilho?.nativeElement;
+    if (!trilho) return;
+    const larguraCopia = this.passo() * this.publicacoes.length;
+    if (!larguraCopia) return;
+    if (trilho.scrollLeft < larguraCopia * 0.5) {
+      trilho.scrollTo({ left: trilho.scrollLeft + larguraCopia, behavior: 'instant' });
+    } else if (trilho.scrollLeft > larguraCopia * 1.5) {
+      trilho.scrollTo({ left: trilho.scrollLeft - larguraCopia, behavior: 'instant' });
+    }
+    this.posicao = trilho.scrollLeft;
   }
 }

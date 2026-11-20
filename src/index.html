@@ -10,6 +10,10 @@
   <link rel="icon" type="image/png" sizes="512x512" href="/img/ico-512x512.png">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="apple-touch-icon" sizes="180x180" href="/img/logo-apple-180x180.png">
+  <!-- aplica o tema salvo antes de desenhar a página (evita piscar claro no tema escuro) -->
+  <script>
+    try { if (localStorage.getItem("refactor_tema") === "escuro") document.documentElement.classList.add("escuro"); } catch (e) {}
+  </script>
 </head>
 <body>
   <app-root></app-root>
