@@ -6,7 +6,8 @@
         </a>
 
         <div class="header-actions">
-            <button id="theme-toggle" class="icon-btn" type="button" aria-label="Alternar tema claro/escuro">
+            <button class="icon-btn" type="button" (click)="alternarTema()" [attr.aria-pressed]="escuro()"
+                [attr.aria-label]="escuro() ? 'Usar tema claro' : 'Usar tema escuro'">
                 <svg class="icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" stroke="currentColor" stroke-width="1.6"
                         stroke-linejoin="round" />
@@ -47,64 +48,42 @@
             </div>
 
             <div class="carousel-wrap">
-                <button class="carousel-btn carousel-prev" id="carousel-prev" aria-label="Publicação anterior">
-                    <svg viewBox="0 0 24 24" fill="none">
+                <button class="carousel-btn carousel-prev" type="button" (click)="rolar(-1)"
+                    aria-label="Publicação anterior">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                             stroke-linejoin="round" />
                     </svg>
                 </button>
 
-                <ul class="carousel-track" id="carousel-track">
-                    <li class="post-card">
-                        <div class="post-body">
-                            <p class="post-title">Notebook Lenovo</p>
-                            <p class="post-meta">Publicado por Rafael S.</p>
-                            <a class="post-link" href="#">Ver mais...</a>
-                        </div>
-                    </li>
-
-                    <li class="post-card">
-                        <div class="post-body">
-                            <p class="post-title">Computador ThinkCentre</p>
-                            <p class="post-meta">Publicado por Larissa M.</p>
-                            <a class="post-link" href="#">Ver mais...</a>
-                        </div>
-                    </li>
-
-                    <li class="post-card">
-                        <div class="post-body">
-                            <p class="post-title">Notebook Positivo</p>
-                            <p class="post-meta">Publicado por Gabriel T.</p>
-                            <a class="post-link" href="#">Ver mais...</a>
-                        </div>
-                    </li>
-
-                    <li class="post-card">
-                        <div class="post-body">
-                            <p class="post-title">Computador Positivo</p>
-                            <p class="post-meta">Publicado por Camila A.</p>
-                            <a class="post-link" href="#">Ver mais...</a>
-                        </div>
-                    </li>
-
-                    <li class="post-card">
-                        <div class="post-body">
-                            <p class="post-title">Smartphone Motorola</p>
-                            <p class="post-meta">Publicado por Rafael S.</p>
-                            <a class="post-link" href="#">Ver mais...</a>
-                        </div>
-                    </li>
+                <ul class="carousel-track" #trilho (scroll)="aoRolar()">
+                    @for (post of publicacoes; track post.titulo) {
+                        <li class="post-card">
+                            <img class="post-foto" [src]="post.foto" [alt]="post.titulo" loading="lazy" />
+                            <div class="post-body">
+                                <p class="post-title">{{ post.titulo }}</p>
+                                <p class="post-meta">Publicado por {{ post.autor }}</p>
+                                <a class="post-link" routerLink="/feed">Ver mais...</a>
+                            </div>
+                        </li>
+                    }
                 </ul>
 
-                <button class="carousel-btn carousel-next" id="carousel-next" aria-label="Próxima publicação">
-                    <svg viewBox="0 0 24 24" fill="none">
+                <button class="carousel-btn carousel-next" type="button" (click)="rolar(1)"
+                    aria-label="Próxima publicação">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                             stroke-linejoin="round" />
                     </svg>
                 </button>
             </div>
 
-            <div class="carousel-dots" id="carousel-dots"></div>
+            <div class="carousel-dots">
+                @for (post of publicacoes; track post.titulo; let i = $index) {
+                    <button class="dot" type="button" [class.is-active]="ativo() === i" (click)="irPara(i)"
+                        [attr.aria-label]="'Ir para publicação ' + (i + 1)" [attr.aria-current]="ativo() === i"></button>
+                }
+            </div>
         </section>
 
     </main>

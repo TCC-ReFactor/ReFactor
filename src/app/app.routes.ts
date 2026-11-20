@@ -35,5 +35,7 @@ const privateRoutes: Routes = [
 export const routes: Routes = [
   ...publicRoutes,
   { path: '', redirectTo: 'index', pathMatch: 'full' },
-  ...privateRoutes
+  ...privateRoutes,
+  // qualquer outro endereço: página "não encontrada"
+  { path: '**', loadComponent: () => import('./pages/nao-encontrada/nao-encontrada').then((m) => m.NaoEncontrada) },
 ];

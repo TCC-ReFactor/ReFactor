@@ -1,4 +1,4 @@
-import { Component } from "@angular/core";
+import { ChangeDetectorRef, Component, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Router, RouterLink } from "@angular/router";
 import { AuthService } from "../../auth/auth.service";
@@ -8,17 +8,25 @@ import { AuthService } from "../../auth/auth.service";
   imports: [FormsModule, RouterLink],
   templateUrl: "./login.html",
   styleUrl: "./login.css",
+  host: { "[class.escuro]": "escuro()" },
 })
 export class Login {
   login = "";
   senha = "";
   errorMessage = "";
   isSubmitting = false;
+  readonly escuro = signal(false);
+  readonly ajudaSenha = signal(false);
 
   constructor(
     private readonly authService: AuthService,
     private readonly router: Router,
+    private readonly cdr: ChangeDetectorRef,
   ) {}
+
+  alternarTema(): void {
+    this.escuro.update((v) => !v);
+  }
 
   submitLogin(): void {
     if (this.isSubmitting) {
@@ -47,6 +55,8 @@ export class Login {
             ? error.message
             : "Não foi possível realizar o login. Verifique o login e a senha e tente novamente.";
         this.isSubmitting = false;
+        // O app roda sem zone.js: sem isto a mensagem não aparecia e o botão ficava em "Entrando..."
+        this.cdr.markForCheck();
       },
     });
   }

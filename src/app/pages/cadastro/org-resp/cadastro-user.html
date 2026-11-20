@@ -19,8 +19,8 @@
                         <a class="btn btn-primary" routerLink="/login">Ir para o login</a>
                     </div>
                     } @else if (currentStep === 1) {
-                    <form class="login-form" aria-label="Cadastro de organização"
-                        (ngSubmit)="goToStep(2)">
+                    <form class="login-form" aria-label="Cadastro de organização" #orgForm="ngForm"
+                        (ngSubmit)="avancarOrganizacao(orgForm)" novalidate>
                         <input class="login-input" type="text" name="razaoSocial" [(ngModel)]="organization.razaoSocial"
                             placeholder="Razão Social" required maxlength="45"
                             aria-label="Razão Social" autocomplete="organization" />
@@ -132,8 +132,8 @@
             <!-- LADO DIREITO: MARCA -->
 
             <div class="login-brand">
-                <button id="theme-toggle" class="icon-btn login-brand-toggle" type="button"
-                    aria-label="Alternar tema claro/escuro">
+                <button class="icon-btn login-brand-toggle" type="button" (click)="alternarTema()"
+                    [attr.aria-pressed]="escuro()" [attr.aria-label]="escuro() ? 'Usar tema claro' : 'Usar tema escuro'">
                     <svg class="icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" stroke="currentColor"
                             stroke-width="1.6" stroke-linejoin="round" />

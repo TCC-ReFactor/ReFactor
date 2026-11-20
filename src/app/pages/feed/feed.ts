@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
+import { AuthService } from "../../auth/auth.service";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import {
   ADS,
@@ -20,6 +21,16 @@ import {
 })
 export class Feed {
   private readonly route = inject(ActivatedRoute);
+
+  /** Iniciais de quem está logado, para o avatar do topo (ex.: "admin@technova" → "AD"). */
+  readonly minhasIniciais = (inject(AuthService).getLogin() ?? "")
+    .replace(/@.*/, "")
+    .split(/[\s._-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((parte, _i, partes) => (partes.length === 1 ? parte.slice(0, 2) : parte[0]))
+    .join("")
+    .toUpperCase() || "EU";
 
   readonly ads = ADS;
   readonly conditionLabels = CONDITION_LABELS;

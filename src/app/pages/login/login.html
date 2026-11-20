@@ -14,9 +14,9 @@
                     <!-- Formulário de Login -->
 
                     <form class="login-form" (ngSubmit)="submitLogin()">
-                        <input class="login-input" type="text" name="login" placeholder="Login:" autocomplete="username"
+                        <input class="login-input" type="text" name="login" placeholder="Login:" aria-label="Login" autocomplete="username"
                             [(ngModel)]="login" required />
-                        <input class="login-input" type="password" name="senha" placeholder="Senha:"
+                        <input class="login-input" type="password" name="senha" placeholder="Senha:" aria-label="Senha"
                             autocomplete="current-password" [(ngModel)]="senha" required />
 
                         @if (errorMessage) {
@@ -24,11 +24,17 @@
                         }
 
                         <div class="login-form-footer">
-                            <a href="#" class="login-link">Esqueceu a senha?</a>
+                            <button type="button" class="login-link login-link--botao" (click)="ajudaSenha.set(!ajudaSenha())"
+                                [attr.aria-expanded]="ajudaSenha()" aria-controls="ajuda-senha">Esqueceu a senha?</button>
                             <button type="submit" class="btn btn-primary" [disabled]="isSubmitting">
                                 {{ isSubmitting ? "Entrando..." : "Login" }}
                             </button>
                         </div>
+                        @if (ajudaSenha()) {
+                            <p class="login-ajuda" id="ajuda-senha" role="status">
+                                Para redefinir a senha, fale com o administrador da sua organização no ReFactor.
+                            </p>
+                        }
                     </form>
 
                     <p class="login-note"><a routerLink="/index">Voltar para o início</a></p>
@@ -37,8 +43,8 @@
 
             <!-- LADO DIREITO: MARCA -->
             <div class="login-brand">
-                <button id="theme-toggle" class="icon-btn login-brand-toggle" type="button"
-                    aria-label="Alternar tema claro/escuro">
+                <button class="icon-btn login-brand-toggle" type="button" (click)="alternarTema()"
+                    [attr.aria-pressed]="escuro()" [attr.aria-label]="escuro() ? 'Usar tema claro' : 'Usar tema escuro'">
                     <svg class="icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" stroke="currentColor"
                             stroke-width="1.6" stroke-linejoin="round" />

@@ -201,7 +201,8 @@ img {
   font-weight: 700;
   font-size: 0.68rem;
   color: var(--branco);
-  background: linear-gradient(145deg, var(--avatar-a), var(--avatar-b));
+  /* --avatar-a/--avatar-b não são definidas em lugar nenhum: sem padrão, o fundo sumia */
+  background: linear-gradient(145deg, var(--avatar-a, var(--verde-500)), var(--avatar-b, var(--verde-800)));
 }
 
 .ad-card__seller-name { color: var(--texto); font-weight: 600; }
@@ -799,4 +800,45 @@ img {
   font-family: var(--fonte-titulo);
   font-size: 1.05rem;
   font-weight: 700;
+}
+
+/* ----- Tema escuro (as regras globais de styles.css perdem para as desta página) ----- */
+.marketplace--escuro .section-heading h1,
+.marketplace--escuro .ad-card__title,
+.marketplace--escuro .ad-card__seller-name,
+.marketplace--escuro .ad-detail__title,
+.marketplace--escuro .ad-detail__label,
+.marketplace--escuro .ad-detail__description-label,
+.marketplace--escuro .filter-group__checks label,
+.marketplace--escuro .filter-group summary {
+  color: var(--market-text);
+}
+
+.marketplace--escuro .section-heading p,
+.marketplace--escuro .ad-card__description,
+.marketplace--escuro .ad-card__seller,
+.marketplace--escuro .ad-card__time,
+.marketplace--escuro .ad-detail__description,
+.marketplace--escuro .seller__time {
+  color: var(--market-muted);
+}
+
+.marketplace--escuro .ad-card__price,
+.marketplace--escuro .ad-detail__price {
+  color: var(--verde-400);
+}
+
+.marketplace--escuro .filter-group__select,
+.marketplace--escuro .filter-group__select option {
+  background: var(--market-dark);
+  color: var(--market-text);
+}
+
+.marketplace--escuro .btn--primary {
+  background: var(--market-green);
+  color: #000;
+}
+
+.marketplace--escuro .btn--primary:hover {
+  background: var(--verde-400);
 }

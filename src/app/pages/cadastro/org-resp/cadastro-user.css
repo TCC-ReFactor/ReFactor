@@ -645,3 +645,18 @@ h1, h2, h3 {
   }
   .login-brand-logo { width: 280px; }
 }
+
+/* =========== Tema escuro =========== */
+:host(.escuro) .login-page {
+  background-color: #07110b;
+  background-blend-mode: multiply;
+}
+
+:host(.escuro) .login-side {
+  background: #0f1d15;
+}
+
+:host(.escuro) .login-card {
+  background: #0b1a11;
+  box-shadow: 0 0 0 1px rgba(182, 255, 193, 0.12);
+}

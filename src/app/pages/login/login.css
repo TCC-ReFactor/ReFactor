@@ -590,3 +590,43 @@ h1, h2, h3 {
   }
   .login-brand-logo { width: 280px; }
 }
+.login-link--botao {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.login-ajuda {
+  margin: 0.25rem 0 0;
+  color: var(--verde-100);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+
+/* =========== Tema escuro =========== */
+:host(.escuro) .login-page {
+  background-color: #07110b;
+  background-blend-mode: multiply;
+}
+
+:host(.escuro) .login-side {
+  background: #0f1d15;
+}
+
+:host(.escuro) .login-card {
+  background: #0b1a11;
+  box-shadow: 0 0 0 1px rgba(182, 255, 193, 0.12);
+}
+
+.login-error {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--raio-sm);
+  background: rgba(255, 120, 120, 0.14);
+  color: #ffc9c9;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}

@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from "@angular/common/http";
-import { ChangeDetectorRef, Component, DestroyRef, inject } from "@angular/core";
-import { FormsModule } from "@angular/forms";
+import { ChangeDetectorRef, Component, DestroyRef, inject, signal } from "@angular/core";
+import { FormsModule, NgForm } from "@angular/forms";
 import { RouterLink } from "@angular/router";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { Subscription } from "rxjs";
@@ -25,6 +25,7 @@ interface BrasilApiCepResponse {
   styleUrls: [
     "./cadastro-user.css"
   ],
+  host: { "[class.escuro]": "escuro()" },
 })
 export class CadastroUser {
   private readonly http = inject(HttpClient);
@@ -66,9 +67,29 @@ export class CadastroUser {
     senha: "",
   };
 
+  readonly escuro = signal(false);
+
+  alternarTema(): void {
+    this.escuro.update((v) => !v);
+  }
+
   goToStep(step: 1 | 2): void {
     this.currentStep = step;
     this.submitError = "";
+  }
+
+  /** "Avançar" da etapa da organização: só segue com os campos obrigatórios preenchidos. */
+  avancarOrganizacao(form: NgForm): void {
+    if (form.invalid) {
+      form.control.markAllAsTouched();
+      this.submitError = "Preencha todos os campos da organização para avançar.";
+      return;
+    }
+    if (!this.organization.tipo) {
+      this.submitError = "Selecione se a organização é Matriz ou Filial.";
+      return;
+    }
+    this.goToStep(2);
   }
 
   createResponsibleAccount(): void {

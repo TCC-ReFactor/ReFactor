@@ -20,7 +20,7 @@
         </svg>
         Anunciar
       </a>
-      <a routerLink="/perfil" class="user-avatar" aria-label="Meu perfil">VH</a>
+      <a routerLink="/perfil" class="user-avatar" aria-label="Meu perfil">{{ minhasIniciais }}</a>
       <button class="icon-button" type="button" (click)="toggleTheme()"
         [attr.aria-label]="temaEscuro() ? 'Ativar modo claro' : 'Ativar modo escuro'"
         [attr.aria-pressed]="temaEscuro()">

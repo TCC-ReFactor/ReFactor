@@ -22,6 +22,11 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Client
   },
   {
+    // página privada: no servidor não há login salvo, então ela precisa ser montada no navegador
+    path: 'feed',
+    renderMode: RenderMode.Client
+  },
+  {
     path: 'cadastro/anuncio',
     renderMode: RenderMode.Client
   },
@@ -46,7 +51,8 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Client
   },
   {
+    // endereços desconhecidos são montados no navegador, que mostra a página 404
     path: '**',
-    renderMode: RenderMode.Prerender
+    renderMode: RenderMode.Client
   }
 ];

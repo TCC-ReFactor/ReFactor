@@ -20,7 +20,7 @@
         </svg>
         Anunciar
       </a>
-      <a routerLink="/perfil" class="user-avatar" aria-label="Meu perfil">GR</a>
+      <a routerLink="/perfil" class="user-avatar" aria-label="Meu perfil">{{ minhasIniciais }}</a>
       <button class="icon-button" type="button" (click)="toggleTheme()"
         [attr.aria-label]="isDarkTheme() ? 'Ativar modo claro' : 'Ativar modo escuro'"
         [attr.aria-pressed]="isDarkTheme()">
@@ -56,7 +56,7 @@
                     <span class="ad-card__seller-name">{{ ad.op }}</span>
                     <span class="ad-card__time">{{ ad.time }}</span>
                   </div>
-                  <a class="btn btn--primary ad-card__link" [routerLink]="['./ad-detail', ad.id]">
+                  <a class="btn btn--primary ad-card__link" [routerLink]="['/ad-detail', ad.id]">
                     Ver anúncio
                   </a>
                 </div>

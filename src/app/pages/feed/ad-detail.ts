@@ -1,5 +1,6 @@
 import { Component, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
+import { AuthService } from "../../auth/auth.service";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { ADS, Ad, formatBRL, initials } from "./ads-data";
 
@@ -11,6 +12,16 @@ import { ADS, Ad, formatBRL, initials } from "./ads-data";
 })
 export class AdDetail {
   private readonly route = inject(ActivatedRoute);
+
+  /** Iniciais de quem está logado, para o avatar do topo (ex.: "admin@technova" → "AD"). */
+  readonly minhasIniciais = (inject(AuthService).getLogin() ?? "")
+    .replace(/@.*/, "")
+    .split(/[\s._-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((parte, _i, partes) => (partes.length === 1 ? parte.slice(0, 2) : parte[0]))
+    .join("")
+    .toUpperCase() || "EU";
   private readonly router = inject(Router);
 
   readonly ad: Ad | undefined = ADS.find((item) => item.id === this.route.snapshot.paramMap.get("id"));

@@ -32,7 +32,7 @@ export const ADS: Ad[] = [
     estado: "Semi-Novo",
     categoria: "notebook",
     condicao: "usado",
-    photo: "/img/notebook.png",
+    photo: "/img/feed/notebook.png",
   },
   {
     id: "monitor-lg-ultrawide",
@@ -77,7 +77,7 @@ export const ADS: Ad[] = [
     estado: "Com avarias estéticas",
     categoria: "perifericos",
     condicao: "avarias",
-    photo: "/img/notebook.png",
+    photo: "/img/feed/notebook.png",
   },
   {
     id: "gpu-gtx1660",

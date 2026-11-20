@@ -28,9 +28,7 @@
             "styles": [
               "src/styles.css"
             ],
-            "scripts": [
-              "src/assets/index.js"
-            ],
+            "scripts": [],
             "server": "src/main.server.ts",
             "outputMode": "server",
             "security": {

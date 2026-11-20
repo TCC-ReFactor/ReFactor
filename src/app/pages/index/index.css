@@ -203,7 +203,8 @@ h1, h2, h3 {
   scroll-behavior: smooth;
   scrollbar-width: none;
   padding: 0.25rem 0.8rem 0.85rem;
-  justify-content: center;
+  /* "center" cortava o primeiro card quando eles não cabem; as margens automáticas centralizam sem cortar */
+  justify-content: flex-start;
   width: 100%;
   min-height: 250px;
 }
@@ -233,6 +234,17 @@ h1, h2, h3 {
   overflow: hidden;
   box-shadow: var(--sombra-card);
   border: 1px solid rgba(15, 58, 32, 0.06);
+}
+
+.post-card:first-child { margin-left: auto; }
+.post-card:last-child { margin-right: auto; }
+
+.post-foto {
+  display: block;
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  background: var(--fundo-alt);
 }
 
 .post-body { padding: 1rem 1.1rem 1.1rem; }
@@ -323,4 +335,57 @@ h1, h2, h3 {
 @media (max-width: 520px) {
   .header { flex-wrap: wrap; }
   .post-card { width: 168px; }
+}
+
+/* =========== Tema escuro =========== */
+
+:host {
+  display: block;
+  transition: background var(--transicao);
+}
+
+:host(.escuro) {
+  background: #0d1712;
+  color: #e8f2ea;
+}
+
+:host(.escuro) .header,
+:host(.escuro) .footer {
+  background: #07110b;
+}
+
+:host(.escuro) .feed {
+  background: #0f1d15;
+}
+
+:host(.escuro) .feed-heading h2 {
+  color: var(--verde-200);
+}
+
+:host(.escuro) .feed-heading p,
+:host(.escuro) .post-meta {
+  color: #9fb3a5;
+}
+
+:host(.escuro) .post-card {
+  background: #17291f;
+  border-color: rgba(182, 255, 193, 0.1);
+}
+
+:host(.escuro) .post-title {
+  color: #e8f2ea;
+}
+
+:host(.escuro) .carousel-btn {
+  background: #17291f;
+  border-color: var(--verde-500);
+  color: var(--verde-400);
+}
+
+:host(.escuro) .dot {
+  background: #3d5a47;
+}
+
+:host(.escuro) .dot.is-active {
+  background: var(--verde-500);
 }
