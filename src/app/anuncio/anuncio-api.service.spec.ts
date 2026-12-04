@@ -30,7 +30,7 @@ describe("AnuncioApiService", () => {
 
     const config = TestBed.inject(API_CONFIG);
     const request = http.expectOne(
-      apiUrl(config, "/announcementView/anuncio-42/15"),
+      apiUrl(config, "/AnnouncementEditView/anuncio-42/15"),
     );
     request.flush({ id: "anuncio-42", titulo: "Anúncio do perfil", descricao: "" });
 

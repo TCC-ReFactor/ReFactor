@@ -23,7 +23,7 @@ import {
  * Se as rotas ou os nomes dos campos forem diferentes, ajuste apenas aqui.
  *
  *   POST /anuncios          → cria anúncio + lote + itens + componentes (corpo aninhado)
- *   GET  /announcementView/:ad/:id → retorna o anúncio pelo ID do anúncio e do responsável
+ *   GET  /AnnouncementEditView/:ad/:id → retorna o anúncio pelo ID do anúncio e do responsável
  *   PUT  /anuncios/:id             → atualiza tudo de uma vez (mesmo corpo do POST).
  *                             Itens/componentes com `id` são atualizados, sem `id` são criados,
  *                             e os que não vierem no corpo devem ser removidos pelo backend.
@@ -252,7 +252,7 @@ export class AnuncioApiService {
   }
 
   private viewUrl(adId: string, responsibleId: number): string {
-    const endpoint = this.apiConfig.endpoints.announcementViewById.replace(/\/$/, "");
+    const endpoint = this.apiConfig.endpoints.announcementEditViewById.replace(/\/$/, "");
     return apiUrl(
       this.apiConfig,
       `${endpoint}/${encodeURIComponent(adId)}/${encodeURIComponent(responsibleId)}`,
