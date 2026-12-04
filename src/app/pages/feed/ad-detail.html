@@ -24,10 +24,18 @@
       <button class="icon-button" type="button" (click)="toggleTheme()"
         [attr.aria-label]="temaEscuro() ? 'Ativar modo claro' : 'Ativar modo escuro'"
         [attr.aria-pressed]="temaEscuro()">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" stroke="currentColor"
-            stroke-width="1.6" stroke-linejoin="round" />
-        </svg>
+        @if (temaEscuro()) {
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.6" />
+            <path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+              stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+        } @else {
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"
+              stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+          </svg>
+        }
       </button>
     </div>
   </header>
@@ -44,59 +52,88 @@
         </a>
       </div>
 
-      @if (ad; as anuncio) {
+      @if (loadingAd()) {
+        <div class="ad-detail__content">
+          <p class="ad-detail__loading" role="status">Carregando anúncio...</p>
+        </div>
+      } @else if (adError()) {
+        <div class="ad-detail__content">
+          <div class="ad-detail__loading" role="alert">
+            <p>{{ adError() }}</p>
+            <button class="btn btn--primary" type="button" (click)="carregarAnuncio()">Tentar novamente</button>
+          </div>
+        </div>
+      } @else if (ad(); as anuncio) {
         <div class="ad-detail__content">
           <div class="ad-detail__main">
             <div class="gallery">
               <div class="gallery__viewport">
-                @for (photo of photoIndexes; track photo) {
-                  <div class="gallery__slide" [class.is-active]="currentPhoto() === photo">
+                <div class="gallery__slide is-active">
+                  @if (anuncio.photo) {
                     <img [src]="anuncio.photo" [alt]="'Foto de ' + anuncio.title" />
-                  </div>
-                }
-
-                <button class="gallery__button gallery__button--previous" type="button"
-                  (click)="changePhoto(currentPhoto() - 1)" aria-label="Foto anterior">
-                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                      stroke-linejoin="round" />
-                  </svg>
-                </button>
-                <button class="gallery__button gallery__button--next" type="button"
-                  (click)="changePhoto(currentPhoto() + 1)" aria-label="Próxima foto">
-                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                      stroke-linejoin="round" />
-                  </svg>
-                </button>
-              </div>
-
-              <div class="gallery__dots">
-                @for (photo of photoIndexes; track photo) {
-                  <button class="pagination-dot" [class.is-active]="currentPhoto() === photo"
-                    (click)="changePhoto(photo)" type="button" [attr.aria-label]="'Ir para foto ' + (photo + 1)">
-                  </button>
-                }
+                  } @else {
+                    <p class="ad-list__empty">Imagem não disponível</p>
+                  }
+                </div>
               </div>
             </div>
 
             <aside class="ad-detail__info">
-              <p class="ad-detail__price">{{ formatBRL(anuncio.price) }}</p>
+              <div class="ad-detail__body">
+                <h1 class="ad-detail__title">{{ anuncio.title }}</h1>
+                <p class="ad-detail__description-label">Descrição</p>
+                <p class="ad-detail__description">{{ anuncio.fullDescription }}</p>
+              </div>
+
+              @if (anuncio.price !== undefined) {
+                <p class="ad-detail__price">{{ formatBRL(anuncio.price) }}</p>
+              } @else {
+                <p class="ad-detail__price">Preço não informado</p>
+              }
 
               <div class="seller">
                 <span class="avatar avatar--seller">{{ initials(anuncio.op) }}</span>
                 <div>
-                  <p class="seller__name">{{ anuncio.op }}</p>
+                  @if (anuncio.sellerId) {
+                    <a class="seller__name" [routerLink]="['/perfil', anuncio.sellerId]">
+                      {{ anuncio.op }}
+                    </a>
+                  } @else {
+                    <p class="seller__name">{{ anuncio.op }}</p>
+                  }
                   <p class="seller__time">{{ anuncio.time }}</p>
                 </div>
               </div>
 
               <div class="ad-detail__condition">
-                <p class="ad-detail__label">Condição</p>
-                <p class="ad-detail__item-state">
-                  Estado do item: <span class="condition-tag">{{ anuncio.estado }}</span>
-                </p>
+                @if (anuncio.estado || anuncio.condicao) {
+                  <p class="ad-detail__label">Condição</p>
+                  <p class="ad-detail__item-state">
+                    Estado do item:
+                    @if (anuncio.estado) {
+                      <span class="condition-tag">{{ anuncio.estado }}</span>
+                    } @else if (anuncio.condicao) {
+                      <span class="condition-tag">{{ conditionLabels[anuncio.condicao] }}</span>
+                    }
+                  </p>
+                }
               </div>
+
+              <button class="btn btn--share" type="button" (click)="compartilhar(anuncio)">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="18" cy="5.5" r="2.5" stroke="currentColor" stroke-width="1.6" />
+                  <circle cx="6" cy="12" r="2.5" stroke="currentColor" stroke-width="1.6" />
+                  <circle cx="18" cy="18.5" r="2.5" stroke="currentColor" stroke-width="1.6" />
+                  <path d="m8.2 10.8 7.6-4.1m-7.6 6.5 7.6 4.1" stroke="currentColor" stroke-width="1.6" />
+                </svg>
+                Compartilhar anúncio
+              </button>
+              @if (shareFeedback(); as feedback) {
+                <p class="ad-detail__share-status"
+                  [class.ad-detail__share-status--error]="feedback.error" role="status">
+                  {{ feedback.message }}
+                </p>
+              }
 
               <button class="btn btn--primary btn--buy" type="button">
                 Comprar agora
@@ -108,12 +145,6 @@
                 </svg>
               </button>
             </aside>
-          </div>
-
-          <div class="ad-detail__body">
-            <h1 class="ad-detail__title">{{ anuncio.title }}</h1>
-            <p class="ad-detail__description-label">Descrição</p>
-            <p class="ad-detail__description">{{ anuncio.fullDescription }}</p>
           </div>
         </div>
       } @else {

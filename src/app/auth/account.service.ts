@@ -5,7 +5,7 @@ import { API_CONFIG, apiUrl } from "./api.config";
 import { AuthService } from "./auth.service";
 
 export interface UserProfile {
-  id: number;
+  id: number | string;
   login?: string;
   nome?: string;
   cargo?: string;
@@ -31,16 +31,28 @@ export type UpdateAdRequest = Pick<
   "title" | "description" | "price" | "condition"
 >;
 
-export type UpdateProfileRequest = Pick<UserProfile, "nome" | "cargo" | "email">;
+export type UpdateProfileRequest = Pick<
+  UserProfile,
+  "nome" | "cargo" | "email" | "login" | "inscricao_federal"
+> & { senha_atual?: string; senha?: string };
 
 interface ProfileResponse {
-  result: Omit<UserProfile, "login">;
+  result: UserProfile;
 }
 
 interface ApiAnnouncement {
-  id: string | number;
-  titulo: string;
-  descricao: string;
+  id?: string | number;
+  id_anuncio?: string | number;
+  anuncio_id?: string | number;
+  idAnuncio?: string | number;
+  announcement_id?: string | number;
+  announcementId?: string | number;
+  ad_id?: string | number;
+  id_ad?: string | number;
+  anuncio?: ApiAnnouncement;
+  announcement?: ApiAnnouncement;
+  titulo?: string;
+  descricao?: string;
   ad_status?: string;
   dt_hr?: string;
 }
@@ -58,7 +70,7 @@ export class AccountService {
   private readonly apiConfig = inject(API_CONFIG);
   private readonly authService = inject(AuthService);
 
-  getMyProfile(responsibleId: number): Observable<UserProfile> {
+  getMyProfile(responsibleId: number | string): Observable<UserProfile> {
     const endpoint = this.apiConfig.endpoints.profileById.replace(/\/$/, "");
     return this.http
       .get<ProfileResponse>(
@@ -67,15 +79,16 @@ export class AccountService {
       .pipe(
         map(({ result }) => ({
           ...result,
-          login: this.authService.getLogin() ?? undefined,
+          login:
+            result.login ??
+            (String(responsibleId) === String(this.authService.getResponsibleId())
+              ? this.authService.getLogin() ?? undefined
+              : undefined),
         })),
       );
   }
 
-  /**
-   * Salva nome, cargo e e-mail do responsável (PUT /profile/:id, no mesmo padrão da leitura).
-   * Se a API responder com o perfil atualizado, usamos a resposta; senão, os dados enviados.
-   */
+  /** Salva os dados do responsável; a senha só é devolvida no request, nunca no perfil local. */
   updateMyProfile(responsibleId: number, changes: UpdateProfileRequest): Observable<Partial<UserProfile>> {
     const endpoint = this.apiConfig.endpoints.profileById.replace(/\/$/, "");
     return this.http
@@ -86,26 +99,62 @@ export class AccountService {
       .pipe(
         map((response) => {
           const salvo = response && "result" in response ? response.result : response;
-          return { ...changes, ...(salvo ?? {}) };
+          return {
+            nome: salvo?.nome ?? changes.nome,
+            cargo: salvo?.cargo ?? changes.cargo,
+            email: salvo?.email ?? changes.email,
+            login: salvo?.login ?? changes.login,
+            inscricao_federal:
+              salvo?.inscricao_federal ?? changes.inscricao_federal,
+          };
         }),
       );
   }
 
-  getMyAds(responsibleId: number): Observable<UserAd[]> {
+  getMyAds(responsibleId: number | string): Observable<UserAd[]> {
     const endpoint = this.apiConfig.endpoints.adsByResponsibleId.replace(/\/$/, "");
     return this.http
-      .get<ApiAnnouncement[]>(
+      .get<ApiAnnouncement[] | { result: ApiAnnouncement[] }>(
         apiUrl(this.apiConfig, `${endpoint}/${encodeURIComponent(responsibleId)}`),
       )
       .pipe(
-        map((announcements: ApiAnnouncement[]) =>
-          announcements.map((announcement) => ({
-            id: announcement.id,
-            title: announcement.titulo,
-            description: announcement.descricao,
-          })),
-        ),
+        map((response) => {
+          const announcements = Array.isArray(response) ? response : response.result ?? [];
+          return announcements.map((announcement) => {
+            const anuncio = announcement.anuncio ?? announcement.announcement ?? announcement;
+            const id =
+              anuncio.id ??
+              anuncio.id_anuncio ??
+              anuncio.anuncio_id ??
+              anuncio.idAnuncio ??
+              anuncio.announcement_id ??
+              anuncio.announcementId ??
+              anuncio.ad_id ??
+              anuncio.id_ad ??
+              announcement.id ??
+              announcement.id_anuncio ??
+              announcement.anuncio_id ??
+              announcement.idAnuncio ??
+              announcement.announcement_id ??
+              announcement.announcementId ??
+              announcement.ad_id ??
+              announcement.id_ad;
+
+            return {
+              id: id as string | number,
+              title: anuncio.titulo ?? (anuncio as ApiAdPayload).title ?? "",
+              description: anuncio.descricao ?? (anuncio as ApiAdPayload).description ?? "",
+              price: this.optionalPrice((anuncio as ApiAdPayload).preco ?? (anuncio as ApiAdPayload).price),
+            };
+          }).filter((announcement) => announcement.id !== undefined);
+        }),
       );
+  }
+
+  private optionalPrice(value: unknown): number | undefined {
+    if (value === undefined || value === null || value === "") return undefined;
+    const price = Number(value);
+    return Number.isFinite(price) ? price : undefined;
   }
 
   getMyAd(id: string): Observable<UserAd> {
@@ -125,10 +174,19 @@ export class AccountService {
     id: string,
     fallback?: UpdateAdRequest,
   ): UserAd {
-    const ad: ApiAdPayload =
-      "result" in response && response.result && typeof response.result === "object"
-        ? response.result
-        : (response as ApiAdPayload);
+    let ad: ApiAdPayload = response as ApiAdPayload;
+    const responseObject = response as unknown as Record<string, unknown>;
+    for (const key of ["result", "anuncio", "announcement", "data"]) {
+      const wrapped = responseObject[key];
+      if (wrapped && typeof wrapped === "object" && !Array.isArray(wrapped)) {
+        ad = wrapped as ApiAdPayload;
+        break;
+      }
+      if (Array.isArray(wrapped) && wrapped.length && typeof wrapped[0] === "object") {
+        ad = wrapped[0] as ApiAdPayload;
+        break;
+      }
+    }
     const rawPrice = ad.price ?? ad.preco ?? fallback?.price;
     const price = rawPrice === undefined || rawPrice === null || rawPrice === "" ? undefined : Number(rawPrice);
 
@@ -145,4 +203,5 @@ export class AccountService {
     const endpoint = this.apiConfig.endpoints.adById.replace(/\/$/, "");
     return apiUrl(this.apiConfig, `${endpoint}/${encodeURIComponent(id)}`);
   }
+
 }

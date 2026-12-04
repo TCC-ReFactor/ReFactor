@@ -6,7 +6,7 @@
           stroke-linejoin="round" />
       </svg>
     </a>
-    <h1 class="perfil-header__titulo">Meu perfil</h1>
+    <h1 class="perfil-header__titulo">Anúncios</h1>
     <button class="perfil-header__btn perfil-header__tema" type="button" (click)="tema.alternar()"
       [attr.aria-label]="tema.escuro() ? 'Usar tema claro' : 'Usar tema escuro'" [attr.aria-pressed]="tema.escuro()"
       [title]="tema.escuro() ? 'Tema claro' : 'Tema escuro'">
@@ -35,33 +35,17 @@
   </header>
 
   <main class="perfil-main">
-    <div class="perfil-capa">
-      @if (capa) {
-        <img class="perfil-capa__imagem" [src]="capa" alt="Imagem de capa do perfil" />
-      }
-      <div class="perfil-capa__acoes">
-        @if (capa) {
-          <button class="perfil-capa__botao" type="button" (click)="removerCapa()"
-            aria-label="Remover imagem de capa">
-            Remover capa
-          </button>
-        }
-        <label class="perfil-capa__botao">
-          Alterar capa
-          <input id="upload-capa" class="arquivo-oculto" type="file" accept="image/*"
-            (change)="selecionarCapa($event)" aria-label="Selecionar imagem de capa" />
-        </label>
-      </div>
-    </div>
+    <div class="perfil-capa" aria-hidden="true"></div>
 
     <section class="perfil-topo" aria-labelledby="profile-title">
-      <label class="perfil-avatar" title="Alterar foto do perfil">
+      <label class="perfil-avatar" [class.perfil-avatar--somente-leitura]="!isOwnProfile"
+        [title]="isOwnProfile ? 'Alterar foto do perfil' : ''">
         @if (foto) {
           <img class="perfil-avatar__imagem" [src]="foto" alt="Foto do perfil" />
         } @else if (profile) {
           <span class="perfil-avatar__iniciais">{{ iniciais }}</span>
         }
-        @if (!foto) {
+        @if (isOwnProfile && !foto) {
           <span class="perfil-avatar__editar" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none">
               <path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.2-2h6.6l1.2 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-9Z"
@@ -70,8 +54,10 @@
             </svg>
           </span>
         }
-        <input id="upload-foto" class="arquivo-oculto" type="file" accept="image/*"
-          (change)="selecionarFoto($event)" aria-label="Selecionar foto do perfil" />
+        @if (isOwnProfile) {
+          <input id="upload-foto" class="arquivo-oculto" type="file" accept="image/*"
+            (change)="selecionarFoto($event)" aria-label="Selecionar foto do perfil" />
+        }
       </label>
       <h2 class="perfil-nome" id="profile-title">
         {{ profile?.nome || profile?.login || "Meu perfil" }}
@@ -81,12 +67,14 @@
       }
       @if (profile) {
         <div class="perfil-acoes">
-          <button class="perfil-acao" type="button" (click)="abrirEdicao()" [disabled]="editando">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M4 20h4L19 9l-4-4L4 16v4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
-            </svg>
-            Editar perfil
-          </button>
+          @if (isOwnProfile) {
+            <button class="perfil-acao" type="button" (click)="abrirEdicao()" [disabled]="editando">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 20h4L19 9l-4-4L4 16v4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+              </svg>
+              Editar perfil
+            </button>
+          }
           <button class="perfil-acao" type="button" (click)="compartilhar()">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <circle cx="18" cy="5.5" r="2.5" stroke="currentColor" stroke-width="1.6" />
@@ -108,14 +96,16 @@
         <p class="perfil-status perfil-status--erro" role="alert">{{ imageError }}</p>
       }
       @if (isLoading) {
-        <p class="perfil-status" role="status">Carregando seu perfil...</p>
+        <p class="perfil-status" role="status">Carregando perfil...</p>
       } @else if (errorMessage) {
         <p class="perfil-status perfil-status--erro" role="alert">{{ errorMessage }}</p>
       } @else if (profile) {
         <section class="perfil-bloco" aria-labelledby="titulo-dados">
-          <h2 class="perfil-bloco__titulo" id="titulo-dados">Meus dados</h2>
+          <h2 class="perfil-bloco__titulo" id="titulo-dados">
+            {{ isOwnProfile ? "Meus dados" : "Sobre" }}
+          </h2>
 
-          @if (editando) {
+          @if (isOwnProfile && editando) {
             <form class="editar-perfil" (ngSubmit)="salvarEdicao()" novalidate>
               <label class="editar-perfil__campo">
                 <span>Nome</span>
@@ -123,11 +113,35 @@
               </label>
               <label class="editar-perfil__campo">
                 <span>Cargo</span>
-                <input type="text" name="cargo" [(ngModel)]="edicao.cargo" maxlength="60" autocomplete="organization-title" />
+                <input type="text" name="cargo" [(ngModel)]="edicao.cargo" required maxlength="60" autocomplete="organization-title" />
+              </label>
+              <label class="editar-perfil__campo">
+                <span>CPF</span>
+                <input type="text" name="inscricaoFederal" [(ngModel)]="edicao.inscricao_federal"
+                  required maxlength="14" inputmode="numeric" autocomplete="off" />
+              </label>
+              <label class="editar-perfil__campo">
+                <span>Login</span>
+                <input type="text" name="login" [(ngModel)]="edicao.login" required maxlength="80"
+                  autocomplete="username" />
               </label>
               <label class="editar-perfil__campo editar-perfil__campo--largo">
                 <span>E-mail</span>
                 <input type="email" name="email" [(ngModel)]="edicao.email" maxlength="80" autocomplete="email" />
+              </label>
+              <label class="editar-perfil__campo">
+                <span>Senha atual</span>
+                <input type="password" name="senhaAtual" [(ngModel)]="edicao.senhaAtual"
+                  autocomplete="current-password" />
+              </label>
+              <label class="editar-perfil__campo">
+                <span>Nova senha <small>(deixe em branco para manter a atual)</small></span>
+                <input type="password" name="senha" [(ngModel)]="edicao.senha" autocomplete="new-password" />
+              </label>
+              <label class="editar-perfil__campo">
+                <span>Confirme a nova senha</span>
+                <input type="password" name="confirmarSenha" [(ngModel)]="edicao.confirmarSenha"
+                  autocomplete="new-password" />
               </label>
               @if (erroEdicao) {
                 <p class="perfil-status perfil-status--erro editar-perfil__campo--largo" role="alert">{{ erroEdicao }}</p>
@@ -146,20 +160,36 @@
               <dd class="dado__valor">{{ profile.nome || "Não informado" }}</dd>
             </div>
             <div class="dado">
-              <dt class="dado__label">Login</dt>
-              <dd class="dado__valor">{{ profile.login }}</dd>
+              <dt class="dado__label">Cargo</dt>
+              <dd class="dado__valor">{{ profile.cargo || "Não informado" }}</dd>
             </div>
-            @if (profile.email) {
-              <div class="dado dado--largo">
-                <dt class="dado__label">E-mail</dt>
-                <dd class="dado__valor dado__valor--email">{{ profile.email }}</dd>
+            @if (isOwnProfile) {
+              <div class="dado">
+                <dt class="dado__label">Login</dt>
+                <dd class="dado__valor">{{ profile.login }}</dd>
               </div>
+              <div class="dado">
+                <dt class="dado__label">CPF</dt>
+                <dd class="dado__valor">{{ profile.inscricao_federal || "Não informado" }}</dd>
+              </div>
+              <div class="dado">
+                <dt class="dado__label">Situação da conta</dt>
+                <dd class="dado__valor">
+                  {{ profile.ativo === undefined ? "Não informado" : profile.ativo ? "Ativa" : "Inativa" }}
+                </dd>
+              </div>
+              @if (profile.email) {
+                <div class="dado dado--largo">
+                  <dt class="dado__label">E-mail</dt>
+                  <dd class="dado__valor dado__valor--email">{{ profile.email }}</dd>
+                </div>
+              }
             }
           </dl>
           }
         </section>
 
-        @if (profile.is_admin) {
+        @if (isOwnProfile && profile.is_admin) {
           <section class="perfil-bloco" aria-labelledby="titulo-responsaveis">
             <h2 class="perfil-bloco__titulo" id="titulo-responsaveis">
               Responsáveis da organização
@@ -206,7 +236,9 @@
         </section>
 
         <section class="perfil-bloco" aria-labelledby="titulo-anuncios">
-          <h2 class="perfil-bloco__titulo" id="titulo-anuncios">Meus anúncios</h2>
+          <h2 class="perfil-bloco__titulo" id="titulo-anuncios">
+            {{ isOwnProfile ? "Meus anúncios" : "Anúncios de " + (profile.nome || profile.login || "este usuário") }}
+          </h2>
           <p class="anuncios-contagem">{{ ads.length }} anúncios publicados</p>
 
           @if (ads.length === 0) {
@@ -231,9 +263,11 @@
                       <p class="anuncio__preco">{{ ad.price | currency: "BRL" }}</p>
                     }
                   </div>
-                  <a class="btn btn--primario anuncio__editar" [routerLink]="['/anuncios', ad.id, 'editar']">
-                    Editar anúncio
-                  </a>
+                  @if (isOwnProfile) {
+                    <a class="btn btn--primario anuncio__editar" [routerLink]="['/anuncios', ad.id, 'editar']">
+                      Editar anúncio
+                    </a>
+                  }
                 </li>
               }
             </ul>

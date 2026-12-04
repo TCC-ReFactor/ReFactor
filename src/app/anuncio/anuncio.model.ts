@@ -42,6 +42,46 @@ export interface AnuncioForm {
   lote: LoteForm;
 }
 
+export interface AnuncioFeedItem {
+  id: string | number;
+  titulo?: string | null;
+  descricao?: string | null;
+  ad_status?: string | null;
+  dt_hr?: string | null;
+  preco?: number | string | null;
+  price?: number | string | null;
+  condicao?: string | null;
+  condition?: string | null;
+  estado?: string | null;
+  categoria?: string | null;
+  category?: string | null;
+  tipo?: string | null;
+  type?: string | null;
+  fotos?: string[] | null;
+  photos?: string[] | null;
+  imagens?: Array<string | { url?: string | null }> | null;
+  id_responsavel?:
+    | string
+    | number
+    | {
+        id?: string | number | null;
+        id_responsavel?: string | number | null;
+        responsible_id?: string | number | null;
+        responsavel_id?: string | number | null;
+        nome?: string | null;
+      }
+    | null;
+  responsible_id?: string | number | null;
+  responsavel_id?: string | number | null;
+}
+
+export interface AnuncioFeedPage {
+  page: string;
+  result: AnuncioFeedItem[];
+}
+
+export const TAMANHO_PAGINA_FEED = 15;
+
 export interface Opcao {
   value: string;
   label: string;

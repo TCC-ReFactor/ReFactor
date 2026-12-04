@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { provideRouter } from "@angular/router";
+import { ActivatedRoute, provideRouter } from "@angular/router";
 import { of } from "rxjs";
-import { AccountService } from "../../auth/account.service";
+import { AccountService, UpdateProfileRequest } from "../../auth/account.service";
 import { AuthService } from "../../auth/auth.service";
 
 import { Perfil } from "./perfil";
@@ -9,22 +9,32 @@ import { Perfil } from "./perfil";
 describe("Perfil", () => {
   let component: Perfil;
   let fixture: ComponentFixture<Perfil>;
-  let requestedIds: number[];
+  let requestedIds: Array<number | string>;
+  let profileRouteId: string | null;
+  let profileUpdates: UpdateProfileRequest[];
+  let updatedLogins: string[];
 
   beforeEach(async () => {
     requestedIds = [];
+    profileRouteId = null;
+    profileUpdates = [];
+    updatedLogins = [];
     await TestBed.configureTestingModule({
       imports: [Perfil],
       providers: [
         provideRouter([]),
         {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { paramMap: { get: () => profileRouteId } } },
+        },
+        {
           provide: AccountService,
           useValue: {
-            getMyProfile: (id: number) => {
+            getMyProfile: (id: number | string) => {
               requestedIds.push(id);
               return of({ id, login: "usuario-teste", nome: "Usuário teste" });
             },
-            getMyAds: (id: number) => {
+            getMyAds: (id: number | string) => {
               requestedIds.push(id);
               return of([
                 {
@@ -35,11 +45,19 @@ describe("Perfil", () => {
                 },
               ]);
             },
+            updateMyProfile: (_id: number, changes: UpdateProfileRequest) => {
+              profileUpdates.push(changes);
+              return of(changes);
+            },
           },
         },
         {
           provide: AuthService,
-          useValue: { logout: () => undefined, getResponsibleId: () => 15 },
+          useValue: {
+            logout: () => undefined,
+            getResponsibleId: () => 15,
+            updateLogin: (login: string) => updatedLogins.push(login),
+          },
         },
       ],
     }).compileComponents();
@@ -53,16 +71,16 @@ describe("Perfil", () => {
     expect(component).toBeTruthy();
   });
 
-  it("provides image selectors for the profile photo and cover", () => {
+  it("keeps the colored cover and only provides an image selector for the profile photo", () => {
     fixture.detectChanges();
 
     const photoInput: HTMLInputElement = fixture.nativeElement.querySelector("#upload-foto");
-    const coverInput: HTMLInputElement = fixture.nativeElement.querySelector("#upload-capa");
 
     expect(photoInput).toBeTruthy();
     expect(photoInput.accept).toBe("image/*");
-    expect(coverInput).toBeTruthy();
-    expect(coverInput.accept).toBe("image/*");
+    expect(fixture.nativeElement.querySelector(".perfil-capa")).toBeTruthy();
+    expect(fixture.nativeElement.querySelector("#upload-capa")).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain("Alterar capa");
   });
 
   it("shows an edit link for each ad", () => {
@@ -79,5 +97,104 @@ describe("Perfil", () => {
     fixture.detectChanges();
 
     expect(requestedIds).toEqual([15, 15]);
+  });
+
+  it("loads the requested public profile and hides owner-only actions", async () => {
+    fixture.destroy();
+    requestedIds = [];
+    profileRouteId = "27";
+    fixture = TestBed.createComponent(Perfil);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(requestedIds).toEqual(["27", "27"]);
+    expect(component.isOwnProfile).toBe(false);
+    expect(fixture.nativeElement.querySelector(".perfil-acao")).toBeTruthy();
+    expect(fixture.nativeElement.querySelector(".anuncio__editar")).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain("CPF");
+  });
+
+  it("saves responsible registration fields and omits an unchanged password", () => {
+    component.profile = {
+      id: 15,
+      nome: "Usuário teste",
+      cargo: "Diretor",
+      login: "usuario-teste",
+      inscricao_federal: "12345678900",
+      email: "contato@exemplo.com",
+    };
+    component.abrirEdicao();
+    component.edicao.nome = "Nome atualizado";
+    component.edicao.inscricao_federal = "123.456.789-00";
+    component.edicao.login = "novo-login";
+    component.salvarEdicao();
+
+    expect(profileUpdates).toEqual([
+      {
+        nome: "Nome atualizado",
+        inscricao_federal: "12345678900",
+        cargo: "Diretor",
+        login: "novo-login",
+        email: "contato@exemplo.com",
+      },
+    ]);
+    expect(updatedLogins).toEqual(["novo-login"]);
+    expect(component.profile?.login).toBe("novo-login");
+  });
+
+  it("requires matching confirmation before sending a new password", () => {
+    component.profile = {
+      id: 15,
+      nome: "Usuário teste",
+      cargo: "Diretor",
+      login: "usuario-teste",
+      inscricao_federal: "12345678900",
+    };
+    component.abrirEdicao();
+    component.edicao.senhaAtual = "senha-atual";
+    component.edicao.senha = "nova-senha";
+    component.edicao.confirmarSenha = "senha-diferente";
+    component.salvarEdicao();
+
+    expect(profileUpdates).toHaveLength(0);
+    expect(component.erroEdicao).toContain("confirmação da senha");
+  });
+
+  it("sends a new password only after matching confirmation", () => {
+    component.profile = {
+      id: 15,
+      nome: "Usuário teste",
+      cargo: "Diretor",
+      login: "usuario-teste",
+      inscricao_federal: "12345678900",
+    };
+    component.abrirEdicao();
+    component.edicao.senhaAtual = "senha-atual";
+    component.edicao.senha = "nova-senha";
+    component.edicao.confirmarSenha = "nova-senha";
+    component.salvarEdicao();
+
+    expect(profileUpdates).toHaveLength(1);
+    expect(profileUpdates[0].senha_atual).toBe("senha-atual");
+    expect(profileUpdates[0].senha).toBe("nova-senha");
+  });
+
+  it("requires the current password before changing it", () => {
+    component.profile = {
+      id: 15,
+      nome: "Usuário teste",
+      cargo: "Diretor",
+      login: "usuario-teste",
+      inscricao_federal: "12345678900",
+    };
+    component.abrirEdicao();
+    component.edicao.senha = "nova-senha";
+    component.edicao.confirmarSenha = "nova-senha";
+    component.salvarEdicao();
+
+    expect(profileUpdates).toHaveLength(0);
+    expect(component.erroEdicao).toContain("senha atual");
   });
 });

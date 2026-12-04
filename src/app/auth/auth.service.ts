@@ -105,6 +105,10 @@ export class AuthService {
     return localStorage.getItem(this.loginKey);
   }
 
+  updateLogin(login: string): void {
+    this.setLogin(login);
+  }
+
   isAuthenticated(): boolean {
     return Boolean(this.getToken()) && this.getResponsibleId() !== null;
   }

@@ -132,7 +132,6 @@ img {
   object-fit: cover;
   display: block;
 }
-
 .ad-card__body {
   flex: 1;
   min-width: 0;
@@ -414,14 +413,16 @@ img {
   background: var(--branco);
   border-radius: var(--raio-lg);
   border: 1px solid rgba(15, 58, 32, 0.08);
-  padding: 1.25rem;
+  padding: 1.5rem;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.35rem;
 }
 
 .ad-detail__price {
   margin: 0;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(15, 58, 32, 0.12);
   font-family: var(--fonte-titulo);
   font-size: 1.4rem;
   font-weight: 700;
@@ -461,14 +462,28 @@ img {
 }
 .btn--buy svg { width: 18px; height: 18px; }
 
+.btn--share {
+  width: 100%;
+  gap: 0.55rem;
+  border-color: var(--verde-500);
+  color: var(--verde-900);
+}
+.btn--share svg { width: 18px; height: 18px; }
+.btn--share:hover { background: var(--verde-100); }
+
+.ad-detail__share-status {
+  margin: -0.75rem 0 0;
+  color: var(--verde-800);
+  font-size: 0.82rem;
+}
+.ad-detail__share-status--error { color: #b42318; }
+
 /* ----- Título e descrição ----- */
 
 .ad-detail__body {
-  margin: 1.1rem 0 0;
-  background: var(--branco);
-  border-radius: var(--raio-lg);
-  border: 1px solid rgba(15, 58, 32, 0.08);
-  padding: 1.25rem 1.5rem;
+  margin: 0;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid rgba(15, 58, 32, 0.12);
 }
 
 .ad-detail__title {
@@ -666,10 +681,6 @@ img {
     grid-template-columns: 1fr;
   }
 
-  .ad-detail__body {
-    padding: 1rem;
-  }
-
 }
 
 /* Smartphone */
@@ -803,6 +814,10 @@ img {
 }
 
 /* ----- Tema escuro (as regras globais de styles.css perdem para as desta página) ----- */
+.marketplace--escuro .back-link {
+  color: var(--market-text);
+}
+
 .marketplace--escuro .section-heading h1,
 .marketplace--escuro .ad-card__title,
 .marketplace--escuro .ad-card__seller-name,
@@ -828,6 +843,11 @@ img {
   color: var(--verde-400);
 }
 
+.marketplace--escuro .ad-detail__body,
+.marketplace--escuro .ad-detail__price {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
 .marketplace--escuro .filter-group__select,
 .marketplace--escuro .filter-group__select option {
   background: var(--market-dark);
@@ -841,4 +861,21 @@ img {
 
 .marketplace--escuro .btn--primary:hover {
   background: var(--verde-400);
+}
+
+.marketplace--escuro .btn--share {
+  border-color: var(--verde-400);
+  color: var(--market-text);
+}
+
+.marketplace--escuro .btn--share:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.marketplace--escuro .ad-detail__share-status {
+  color: var(--verde-400);
+}
+
+.marketplace--escuro .ad-detail__share-status--error {
+  color: #ff8a80;
 }

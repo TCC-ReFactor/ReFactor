@@ -2,7 +2,7 @@ import { ChangeDetectorRef, Component, OnInit, inject } from "@angular/core";
 import { CurrencyPipe } from "@angular/common";
 import { HttpErrorResponse } from "@angular/common/http";
 import { FormsModule } from "@angular/forms";
-import { Router, RouterLink } from "@angular/router";
+import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { forkJoin } from "rxjs";
 import { AccountService, UpdateProfileRequest, UserAd, UserProfile } from "../../auth/account.service";
 import { AuthService } from "../../auth/auth.service";
@@ -22,15 +22,24 @@ export class Perfil implements OnInit {
   ads: UserAd[] = [];
   errorMessage = "";
   isLoading = true;
+  isOwnProfile = false;
   foto: string | null = null;
-  capa: string | null = null;
   imageError = "";
 
-  /** Edição dos dados do perfil (nome, cargo, e-mail). */
+  /** Edição dos dados do responsável. */
   editando = false;
   salvando = false;
   erroEdicao = "";
-  edicao: Required<UpdateProfileRequest> = { nome: "", cargo: "", email: "" };
+  edicao = {
+    nome: "",
+    inscricao_federal: "",
+    cargo: "",
+    login: "",
+    email: "",
+    senhaAtual: "",
+    senha: "",
+    confirmarSenha: "",
+  };
   /** Mensagem curta depois de compartilhar/copiar o perfil. */
   avisoCompartilhar = "";
   private timerAviso: ReturnType<typeof setTimeout> | null = null;
@@ -46,6 +55,7 @@ export class Perfil implements OnInit {
   }
 
   constructor(
+    private readonly route: ActivatedRoute,
     private readonly accountService: AccountService,
     private readonly authService: AuthService,
     private readonly router: Router,
@@ -53,16 +63,19 @@ export class Perfil implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    const responsibleId = this.authService.getResponsibleId();
-    if (responsibleId === null) {
+    const loggedInId = this.authService.getResponsibleId();
+    const routeId = this.route.snapshot.paramMap.get("id");
+    const profileId = routeId ?? loggedInId;
+    if (profileId === null) {
       this.errorMessage = "Não foi possível identificar o responsável. Entre novamente na sua conta.";
       this.isLoading = false;
       return;
     }
+    this.isOwnProfile = loggedInId !== null && String(profileId) === String(loggedInId);
 
     forkJoin({
-      profile: this.accountService.getMyProfile(responsibleId),
-      ads: this.accountService.getMyAds(responsibleId),
+      profile: this.accountService.getMyProfile(profileId),
+      ads: this.accountService.getMyAds(profileId),
     }).subscribe({
       next: (result: { profile: UserProfile; ads: UserAd[] }) => {
         const { profile, ads } = result;
@@ -90,11 +103,16 @@ export class Perfil implements OnInit {
   // ---------- editar perfil ----------
 
   abrirEdicao(): void {
-    if (!this.profile) return;
+    if (!this.profile || !this.isOwnProfile) return;
     this.edicao = {
       nome: this.profile.nome ?? "",
+      inscricao_federal: this.profile.inscricao_federal ?? "",
       cargo: this.profile.cargo ?? "",
+      login: this.profile.login ?? "",
       email: this.profile.email ?? "",
+      senhaAtual: "",
+      senha: "",
+      confirmarSenha: "",
     };
     this.erroEdicao = "";
     this.editando = true;
@@ -103,19 +121,44 @@ export class Perfil implements OnInit {
   cancelarEdicao(): void {
     this.editando = false;
     this.erroEdicao = "";
+    this.edicao.senhaAtual = "";
+    this.edicao.senha = "";
+    this.edicao.confirmarSenha = "";
   }
 
   salvarEdicao(): void {
     const responsibleId = this.authService.getResponsibleId();
-    if (this.salvando || !this.profile || responsibleId === null) return;
+    if (this.salvando || !this.profile || !this.isOwnProfile || responsibleId === null) return;
 
     const mudancas: UpdateProfileRequest = {
       nome: this.edicao.nome.trim(),
+      inscricao_federal: this.edicao.inscricao_federal.replace(/\D/g, ""),
       cargo: this.edicao.cargo.trim(),
+      login: this.edicao.login.trim(),
       email: this.edicao.email.trim(),
     };
-    if (!mudancas.nome) {
-      this.erroEdicao = "Informe o nome.";
+    if (this.edicao.senhaAtual || this.edicao.senha || this.edicao.confirmarSenha) {
+      if (!this.edicao.senhaAtual) {
+        this.erroEdicao = "Informe sua senha atual para alterar a senha.";
+        return;
+      }
+      if (!this.edicao.senha || !this.edicao.confirmarSenha) {
+        this.erroEdicao = "Informe e confirme a nova senha.";
+        return;
+      }
+      if (this.edicao.senha !== this.edicao.confirmarSenha) {
+        this.erroEdicao = "A confirmação da senha não confere.";
+        return;
+      }
+      mudancas.senha_atual = this.edicao.senhaAtual;
+      mudancas.senha = this.edicao.senha;
+    }
+    if (!mudancas.nome || !mudancas.cargo || !mudancas.login) {
+      this.erroEdicao = "Preencha nome, cargo e login.";
+      return;
+    }
+    if (mudancas.inscricao_federal?.length !== 11) {
+      this.erroEdicao = "Informe o CPF com 11 dígitos.";
       return;
     }
     if (mudancas.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mudancas.email)) {
@@ -127,7 +170,11 @@ export class Perfil implements OnInit {
     this.erroEdicao = "";
     this.accountService.updateMyProfile(responsibleId, mudancas).subscribe({
       next: (salvo) => {
-        this.profile = { ...this.profile!, ...salvo, login: this.profile!.login };
+        this.profile = { ...this.profile!, ...salvo, login: mudancas.login };
+        this.authService.updateLogin(mudancas.login ?? "");
+        this.edicao.senhaAtual = "";
+        this.edicao.senha = "";
+        this.edicao.confirmarSenha = "";
         this.salvando = false;
         this.editando = false;
         this.cdr.markForCheck();
@@ -154,10 +201,12 @@ export class Perfil implements OnInit {
     const linhas = [
       `${nome} no ReFactor`,
       this.profile.cargo ? `Cargo: ${this.profile.cargo}` : "",
-      this.profile.email ? `Contato: ${this.profile.email}` : "",
+      this.isOwnProfile && this.profile.email ? `Contato: ${this.profile.email}` : "",
       `${this.ads.length} anúncio(s) publicado(s)`,
     ].filter(Boolean);
-    const url = `${location.origin}/index`;
+    const url = this.isOwnProfile
+      ? `${location.origin}/perfil`
+      : `${location.origin}/perfil/${encodeURIComponent(String(this.profile.id))}`;
     const texto = linhas.join("\n");
 
     try {
@@ -188,16 +237,6 @@ export class Perfil implements OnInit {
     this.lerImagem(event, (imagem) => {
       this.foto = imagem;
     });
-  }
-
-  selecionarCapa(event: Event): void {
-    this.lerImagem(event, (imagem) => {
-      this.capa = imagem;
-    });
-  }
-
-  removerCapa(): void {
-    this.capa = null;
   }
 
   private lerImagem(event: Event, aoCarregar: (imagem: string) => void): void {

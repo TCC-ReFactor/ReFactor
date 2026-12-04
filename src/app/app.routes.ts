@@ -20,6 +20,7 @@ const privateRoutes: Routes = [
     canActivateChild: [authGuard],
     children: [
       { path: 'perfil', component: Perfil },
+      { path: 'perfil/:id', component: Perfil },
       { path: 'cadastro/anuncio', loadComponent: () => import('./pages/cadastro/anuncio/anuncio').then((m) => m.Anuncio) },
       { path: 'cadastro/lote', loadComponent: () => import('./pages/cadastro/lote/lote').then((m) => m.Lote) },
       // Itens e componentes agora ficam na mesma página do lote

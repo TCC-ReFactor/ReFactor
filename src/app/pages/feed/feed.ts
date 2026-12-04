@@ -1,14 +1,17 @@
-import { Component, computed, inject, signal } from "@angular/core";
+import { Component, OnInit, computed, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { AuthService } from "../../auth/auth.service";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
+import { AnuncioApiService } from "../../anuncio/anuncio-api.service";
+import { TAMANHO_PAGINA_FEED } from "../../anuncio/anuncio.model";
 import {
-  ADS,
+  Ad,
   AdCategory,
   AdCondition,
   AdSortOrder,
   CONDITION_LABELS,
   PriceSortOrder,
+  anuncioParaFeed,
   formatBRL,
   initials,
 } from "./ads-data";
@@ -20,10 +23,11 @@ import { TemaService } from "../../tema.service";
   templateUrl: "./feed.html",
   styleUrl: "./feed.css",
 })
-export class Feed {
+export class Feed implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
+  private readonly anuncioApi = inject(AnuncioApiService);
 
   /** Iniciais de quem está logado, para o avatar do topo (ex.: "admin@technova" → "AD"). */
   readonly minhasIniciais = (this.auth.getLogin() ?? "")
@@ -35,7 +39,10 @@ export class Feed {
     .join("")
     .toUpperCase() || "EU";
 
-  readonly ads = ADS;
+  readonly ads = signal<Ad[]>([]);
+  readonly loadingAds = signal(false);
+  readonly feedError = signal<string | null>(null);
+  readonly hasMoreAds = signal(true);
   readonly conditionLabels = CONDITION_LABELS;
   readonly categories: { value: AdCategory; label: string }[] = [
     { value: "notebook", label: "Notebook" },
@@ -46,6 +53,7 @@ export class Feed {
   ];
   readonly conditions: { value: AdCondition; label: string }[] = [
     { value: "novo", label: "Novo" },
+    { value: "seminovo", label: "Seminovo" },
     { value: "usado", label: "Usado" },
     { value: "avarias", label: "Com avarias" },
   ];
@@ -54,32 +62,72 @@ export class Feed {
   readonly sortOrder = signal<AdSortOrder>("relevantes");
   readonly priceOrder = signal<PriceSortOrder>("padrao");
   readonly selectedCategories = signal(new Set<AdCategory>(this.categories.map(({ value }) => value)));
-  readonly selectedConditions = signal(new Set<AdCondition>(["usado", "avarias"]));
+  readonly selectedConditions = signal(new Set<AdCondition>(this.conditions.map(({ value }) => value)));
+  private page = 1;
   private readonly tema = inject(TemaService);
   /** Tema do site inteiro (o mesmo em todas as páginas). */
   readonly temaEscuro = this.tema.escuro;
 
+  readonly hasPricedAds = computed(() => this.ads().some((ad) => ad.price !== undefined));
   readonly filteredAds = computed(() => {
     const term = this.searchTerm().trim().toLocaleLowerCase("pt-BR");
     const categories = this.selectedCategories();
     const conditions = this.selectedConditions();
 
-    const filtered = this.ads.filter((ad) => {
+    const filtered = this.ads().filter((ad) => {
       const matchesTerm = !term || `${ad.title} ${ad.description} ${ad.op}`.toLocaleLowerCase("pt-BR").includes(term);
-      return matchesTerm && categories.has(ad.categoria) && conditions.has(ad.condicao);
+      const matchesCategory = !ad.categoria
+        ? categories.size === this.categories.length
+        : categories.has(ad.categoria);
+      const matchesCondition = !ad.condicao
+        ? conditions.size === this.conditions.length
+        : conditions.has(ad.condicao);
+      return matchesTerm && matchesCategory && matchesCondition;
     });
 
     const sorted = filtered.slice();
     const priceOrder = this.priceOrder();
-    if (priceOrder === "crescente") return sorted.sort((a, b) => a.price - b.price);
-    if (priceOrder === "decrescente") return sorted.sort((a, b) => b.price - a.price);
-    if (this.sortOrder() === "recentes") return sorted.sort((a, b) => a.publishedHoursAgo - b.publishedHoursAgo);
-    if (this.sortOrder() === "antigos") return sorted.sort((a, b) => b.publishedHoursAgo - a.publishedHoursAgo);
+    if (priceOrder === "crescente") return sorted.sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity));
+    if (priceOrder === "decrescente") return sorted.sort((a, b) => (b.price ?? -Infinity) - (a.price ?? -Infinity));
+    if (this.sortOrder() === "recentes") {
+      return sorted.sort((a, b) => (a.publishedHoursAgo ?? Infinity) - (b.publishedHoursAgo ?? Infinity));
+    }
+    if (this.sortOrder() === "antigos") {
+      return sorted.sort((a, b) => (b.publishedHoursAgo ?? -Infinity) - (a.publishedHoursAgo ?? -Infinity));
+    }
     return sorted;
   });
 
   formatBRL = formatBRL;
   initials = initials;
+
+  ngOnInit(): void {
+    this.carregarMaisAnuncios();
+  }
+
+  carregarMaisAnuncios(): void {
+    if (this.loadingAds() || !this.hasMoreAds()) return;
+
+    this.loadingAds.set(true);
+    this.feedError.set(null);
+    this.anuncioApi.obterPaginaFeed(this.page).subscribe({
+      next: (pagina) => {
+        const novosAnuncios = pagina.result.map(anuncioParaFeed);
+        this.ads.update((atuais) => {
+          const idsExistentes = new Set(atuais.map((anuncio) => anuncio.id));
+          return [...atuais, ...novosAnuncios.filter((anuncio) => !idsExistentes.has(anuncio.id))];
+        });
+        this.hasMoreAds.set(pagina.result.length === TAMANHO_PAGINA_FEED);
+        this.page += 1;
+        this.loadingAds.set(false);
+      },
+      error: (error: unknown) => {
+        console.error("Não foi possível carregar os anúncios do feed.", error);
+        this.feedError.set("Não foi possível carregar os anúncios. Tente novamente.");
+        this.loadingAds.set(false);
+      },
+    });
+  }
 
   toggleCategory(category: AdCategory, checked: boolean): void {
     this.selectedCategories.update((selected) => {

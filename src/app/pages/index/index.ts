@@ -2,11 +2,14 @@ import { afterNextRender, Component, DestroyRef, ElementRef, inject, signal, Vie
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
 import { TemaService } from '../../tema.service';
+import { AnuncioApiService } from '../../anuncio/anuncio-api.service';
+import { anuncioParaFeed } from '../feed/ads-data';
 
 interface Publicacao {
+  id: string;
   titulo: string;
   autor: string;
-  foto: string;
+  foto?: string;
 }
 
 @Component({
@@ -28,23 +31,20 @@ export class Index {
   readonly logado = signal(false);
   /** Publicação mais próxima do centro do carrossel (ponto destacado). */
   readonly ativo = signal(0);
+  private readonly anuncioApi = inject(AnuncioApiService);
 
-  readonly publicacoes: Publicacao[] = [
-    { titulo: 'Notebook Lenovo', autor: 'Rafael S.', foto: '/img/feed/notebook.png' },
-    { titulo: 'Computador ThinkCentre', autor: 'Larissa M.', foto: '/img/feed/desktop.png' },
-    { titulo: 'Notebook Positivo', autor: 'Gabriel T.', foto: '/img/feed/notebook.png' },
-    { titulo: 'Computador Positivo', autor: 'Camila A.', foto: '/img/feed/desktop.png' },
-    { titulo: 'Monitor LG UltraWide', autor: 'Rafael S.', foto: '/img/feed/monitor.png' },
-  ];
+  readonly publicacoes = signal<Publicacao[]>([]);
 
   /**
    * A lista aparece 3 vezes seguidas. O usuário fica sempre na cópia do meio: quando a rolagem
    * passa para a 1ª ou a 3ª cópia, pulamos (sem animação) para o mesmo card na cópia do meio.
    * Assim o carrossel anda sem fim, mesmo numa tela larga onde todos os cards caberiam.
    */
-  readonly slides = [0, 1, 2].flatMap((copia) =>
-    this.publicacoes.map((post) => ({ post, copia: copia !== 1 })),
-  );
+  get slides(): { post: Publicacao; copia: boolean }[] {
+    return [0, 1, 2].flatMap((copia) =>
+      this.publicacoes().map((post) => ({ post, copia: copia !== 1 })),
+    );
+  }
 
   /** Velocidade do deslize automático (pixels por segundo). */
   private readonly velocidade = 45;
@@ -61,13 +61,36 @@ export class Index {
     // Só no navegador (não durante a pré-renderização no servidor)
     afterNextRender(() => {
       this.logado.set(this.auth.isAuthenticated());
-      this.irPara(0, false);
+      this.carregarPublicacoes();
       this.iniciarAutomatico();
     });
     inject(DestroyRef).onDestroy(() => {
       // no servidor (SSR) a animação nunca começa e cancelAnimationFrame não existe
       if (this.quadro) cancelAnimationFrame(this.quadro);
       if (this.fimDaRolagem) clearTimeout(this.fimDaRolagem);
+    });
+  }
+
+  private carregarPublicacoes(): void {
+    this.anuncioApi.obterPaginaFeed(1).subscribe({
+      next: (pagina) => {
+        this.publicacoes.set(
+          pagina.result.map((anuncio) => {
+            const ad = anuncioParaFeed(anuncio);
+            return {
+              id: ad.id,
+              titulo: ad.title,
+              autor: ad.op,
+              foto: ad.photo,
+            };
+          }),
+        );
+        setTimeout(() => this.irPara(0, false), 0);
+      },
+      error: (error: unknown) => {
+        console.error('Não foi possível carregar as publicações do carrossel.', error);
+        this.publicacoes.set([]);
+      },
     });
   }
 
@@ -90,17 +113,25 @@ export class Index {
     if (!trilho) return;
     this.esperarAte = performance.now() + 700;
     this.normalizar(); // garante que há cards dos dois lados antes de andar
-    trilho.scrollBy({ left: direcao * this.passo(), behavior: 'smooth' });
+    if (typeof trilho.scrollBy === 'function') {
+      trilho.scrollBy({ left: direcao * this.passo(), behavior: 'smooth' });
+    } else {
+      trilho.scrollLeft += direcao * this.passo();
+    }
   }
 
   /** Pontos: vai direto para uma publicação (na cópia do meio). */
   irPara(indice: number, animar = true): void {
     const trilho = this.trilho?.nativeElement;
-    const card = trilho?.querySelectorAll<HTMLElement>('.post-card')[this.publicacoes.length + indice];
+    const card = trilho?.querySelectorAll<HTMLElement>('.post-card')[this.publicacoes().length + indice];
     if (!trilho || !card) return;
     const esquerda = card.offsetLeft - trilho.offsetLeft - (trilho.clientWidth - card.offsetWidth) / 2;
     if (animar) this.esperarAte = performance.now() + 900;
-    trilho.scrollTo({ left: esquerda, behavior: animar ? 'smooth' : 'instant' });
+    if (typeof trilho.scrollTo === 'function') {
+      trilho.scrollTo({ left: esquerda, behavior: animar ? 'smooth' : 'instant' });
+    } else {
+      trilho.scrollLeft = esquerda;
+    }
     this.posicao = trilho.scrollLeft;
     this.ativo.set(indice);
   }
@@ -120,7 +151,7 @@ export class Index {
         melhor = i;
       }
     });
-    this.ativo.set(melhor % this.publicacoes.length);
+    this.ativo.set(melhor % this.publicacoes().length);
 
     if (this.fimDaRolagem) clearTimeout(this.fimDaRolagem);
     this.fimDaRolagem = setTimeout(() => this.normalizar(), 150);
@@ -142,9 +173,13 @@ export class Index {
       // se a pessoa rolou com o dedo/mouse, continua de onde ela parou
       if (Math.abs(trilho.scrollLeft - this.posicao) > 2) this.posicao = trilho.scrollLeft;
       this.posicao += (this.velocidade * tempo) / 1000;
-      const larguraCopia = this.passo() * this.publicacoes.length;
+      const larguraCopia = this.passo() * this.publicacoes().length;
       if (larguraCopia && this.posicao > larguraCopia * 1.5) this.posicao -= larguraCopia;
-      trilho.scrollTo({ left: this.posicao, behavior: 'instant' });
+      if (typeof trilho.scrollTo === 'function') {
+        trilho.scrollTo({ left: this.posicao, behavior: 'instant' });
+      } else {
+        trilho.scrollLeft = this.posicao;
+      }
     };
     this.quadro = requestAnimationFrame(quadro);
   }
@@ -161,12 +196,20 @@ export class Index {
   private normalizar(): void {
     const trilho = this.trilho?.nativeElement;
     if (!trilho) return;
-    const larguraCopia = this.passo() * this.publicacoes.length;
+    const larguraCopia = this.passo() * this.publicacoes().length;
     if (!larguraCopia) return;
     if (trilho.scrollLeft < larguraCopia * 0.5) {
-      trilho.scrollTo({ left: trilho.scrollLeft + larguraCopia, behavior: 'instant' });
+      if (typeof trilho.scrollTo === 'function') {
+        trilho.scrollTo({ left: trilho.scrollLeft + larguraCopia, behavior: 'instant' });
+      } else {
+        trilho.scrollLeft += larguraCopia;
+      }
     } else if (trilho.scrollLeft > larguraCopia * 1.5) {
-      trilho.scrollTo({ left: trilho.scrollLeft - larguraCopia, behavior: 'instant' });
+      if (typeof trilho.scrollTo === 'function') {
+        trilho.scrollTo({ left: trilho.scrollLeft - larguraCopia, behavior: 'instant' });
+      } else {
+        trilho.scrollLeft -= larguraCopia;
+      }
     }
     this.posicao = trilho.scrollLeft;
   }

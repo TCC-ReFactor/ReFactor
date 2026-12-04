@@ -22,6 +22,10 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Client
   },
   {
+    path: 'perfil/:id',
+    renderMode: RenderMode.Client
+  },
+  {
     // página privada: no servidor não há login salvo, então ela precisa ser montada no navegador
     path: 'feed',
     renderMode: RenderMode.Client

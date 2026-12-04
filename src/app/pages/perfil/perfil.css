@@ -87,42 +87,6 @@
     linear-gradient(120deg, var(--verde-700), var(--verde-950));
 }
 
-.perfil-capa__imagem {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.perfil-capa__acoes {
-  position: absolute;
-  top: 0.65rem;
-  right: clamp(0.75rem, 3vw, 1.5rem);
-  display: flex;
-  gap: 0.5rem;
-}
-
-.perfil-capa__botao {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-height: 34px;
-  padding: 0.4rem 0.75rem;
-  border: 0;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.94);
-  color: #1a1a1a;
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.perfil-capa__botao:hover {
-  background: #fff;
-}
-
 .perfil-topo {
   display: flex;
   flex-direction: column;
@@ -144,6 +108,10 @@
   border-radius: 50%;
   background: linear-gradient(150deg, var(--verde-700), var(--verde-950));
   box-shadow: 0 0 0 4px var(--p-fundo);
+}
+
+.perfil-avatar--somente-leitura {
+  cursor: default;
 }
 
 .perfil-avatar__imagem {
@@ -189,8 +157,7 @@
 }
 
 .perfil-avatar:focus-within,
-.perfil-capa__botao:focus-within,
-.perfil-capa__botao:focus-visible {
+.perfil-avatar:focus-visible {
   outline: 3px solid var(--verde-400);
   outline-offset: 2px;
 }
@@ -570,6 +537,12 @@
   color: var(--p-titulo);
   font-size: 0.72rem;
   font-weight: 700;
+}
+
+.editar-perfil__campo small {
+  color: var(--p-suave);
+  font-size: 0.68rem;
+  font-weight: 400;
 }
 
 .editar-perfil__campo input {

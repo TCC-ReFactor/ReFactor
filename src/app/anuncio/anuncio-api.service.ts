@@ -1,15 +1,18 @@
 import { HttpClient } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
-import { map, Observable } from "rxjs";
+import { EMPTY, Observable, defaultIfEmpty, expand, filter, map, take, throwError } from "rxjs";
 import { API_CONFIG, apiUrl } from "../auth/api.config";
 import { AuthService } from "../auth/auth.service";
 import {
+  AnuncioFeedItem,
+  AnuncioFeedPage,
   AnuncioForm,
   CONDICOES,
   ComponenteForm,
   ItemForm,
   TIPOS_COMPONENTE,
   TIPOS_ITEM,
+  TAMANHO_PAGINA_FEED,
   normalizarOpcao,
 } from "./anuncio.model";
 
@@ -20,8 +23,8 @@ import {
  * Se as rotas ou os nomes dos campos forem diferentes, ajuste apenas aqui.
  *
  *   POST /anuncios          → cria anúncio + lote + itens + componentes (corpo aninhado)
- *   GET  /anuncios/:id      → retorna o anúncio com o lote, itens e componentes aninhados
- *   PUT  /anuncios/:id      → atualiza tudo de uma vez (mesmo corpo do POST).
+ *   GET  /announcementView/:ad/:id → retorna o anúncio pelo ID do anúncio e do responsável
+ *   PUT  /anuncios/:id             → atualiza tudo de uma vez (mesmo corpo do POST).
  *                             Itens/componentes com `id` são atualizados, sem `id` são criados,
  *                             e os que não vierem no corpo devem ser removidos pelo backend.
  *
@@ -44,10 +47,47 @@ export class AnuncioApiService {
     });
   }
 
-  obter(id: string): Observable<AnuncioForm> {
+  obter(adId: string): Observable<AnuncioForm> {
+    const responsibleId = this.authService.getResponsibleId();
+    if (responsibleId === null) {
+      return throwError(() => new Error("Não foi possível identificar o responsável."));
+    }
+
     return this.http
-      .get<Json>(this.url(id))
-      .pipe(map((resposta) => this.deApi(this.desembrulhar(resposta), id)));
+      .get<unknown>(this.viewUrl(adId, responsibleId))
+      .pipe(
+        map((resposta) => {
+          const anuncio = this.desembrulharObjeto(resposta);
+          if (!anuncio) throw new Error("A API não retornou o anúncio.");
+          const carregado = this.deApi(anuncio, adId);
+          if (String(carregado.id) !== adId) {
+            throw new Error(`A API retornou o anúncio ${carregado.id}, mas foi solicitado ${adId}.`);
+          }
+          return carregado;
+        }),
+      );
+  }
+
+  obterPaginaFeed(page: number): Observable<AnuncioFeedPage> {
+    const endpoint = this.apiConfig.endpoints.adsFeedByPage.replace(/\/$/, "");
+    return this.http.get<AnuncioFeedPage>(
+      apiUrl(this.apiConfig, `${endpoint}/${encodeURIComponent(page)}`),
+    );
+  }
+
+  buscarNoFeed(id: string): Observable<AnuncioFeedItem | null> {
+    return this.obterPaginaFeed(1).pipe(
+      expand((page, index) =>
+        page.result.some((anuncio) => String(anuncio.id) === id) ||
+        page.result.length < TAMANHO_PAGINA_FEED
+          ? EMPTY
+          : this.obterPaginaFeed(index + 2),
+      ),
+      map((page) => page.result.find((anuncio) => String(anuncio.id) === id)),
+      filter((anuncio): anuncio is AnuncioFeedItem => anuncio !== undefined),
+      take(1),
+      defaultIfEmpty(null),
+    );
   }
 
   atualizar(id: string, anuncio: AnuncioForm): Observable<AnuncioForm> {
@@ -101,16 +141,25 @@ export class AnuncioApiService {
   }
 
   private deApi(r: Json, id: string): AnuncioForm {
-    const lote = (this.obj(r["lote"]) ?? this.primeiro(r["lotes"]) ?? {}) as Json;
+    const lote = (this.obj(r["lote"]) ?? this.primeiro(r["lotes"] ?? r["lots"]) ?? {}) as Json;
     const itens = this.lista(lote["itens"] ?? r["itens"]);
 
     return {
-      id: (r["id"] as string | number | undefined) ?? id,
+      id:
+        (r["id"] as string | number | undefined) ??
+        (r["id_anuncio"] as string | number | undefined) ??
+        (r["anuncio_id"] as string | number | undefined) ??
+        (r["idAnuncio"] as string | number | undefined) ??
+        (r["announcement_id"] as string | number | undefined) ??
+        (r["announcementId"] as string | number | undefined) ??
+        (r["ad_id"] as string | number | undefined) ??
+        (r["id_ad"] as string | number | undefined) ??
+        id,
       titulo: this.txt(r["titulo"] ?? r["title"]),
       descricao: this.txt(r["descricao"] ?? r["description"]),
       condicao: normalizarOpcao(CONDICOES, r["condicao"] ?? r["condition"]),
       preco: this.num(r["preco"] ?? r["price"]),
-      fotos: this.lista(r["fotos"] ?? r["photos"]).filter((f): f is string => typeof f === "string"),
+      fotos: this.fotosDeApi(r),
       lote: {
         id: lote["id"] as string | number | undefined,
         titulo: this.txt(lote["titulo"] ?? lote["title"]),
@@ -152,9 +201,62 @@ export class AnuncioApiService {
     return this.obj(r["result"]) ?? r;
   }
 
+  private desembrulharObjeto(r: unknown): Json | null {
+    const direto = this.obj(r);
+    if (direto) {
+      for (const chave of ["result", "anuncio", "announcement", "data"]) {
+        const valor = direto[chave];
+        const envolvido = this.obj(valor);
+        if (envolvido) {
+          return { ...direto, ...envolvido };
+        }
+        if (Array.isArray(valor) && valor.length) {
+          const primeiro = this.obj(valor[0]);
+          if (primeiro) return { ...direto, ...primeiro };
+        }
+      }
+      return direto;
+    }
+
+    if (Array.isArray(r) && r.length) return this.obj(r[0]);
+    return null;
+  }
+
+  private anuncioDoFeed(item: AnuncioFeedItem, id: string): AnuncioForm {
+    const preco = item.preco ?? item.price;
+    return {
+      id: item.id ?? id,
+      titulo: this.txt(item.titulo),
+      descricao: this.txt(item.descricao),
+      condicao: normalizarOpcao(CONDICOES, item.condicao ?? item.condition ?? item.estado),
+      preco: this.num(preco),
+      fotos: this.fotosDeApi(item as unknown as Json),
+      lote: { titulo: "", condicao: "", observacoes: "", itens: [] },
+    };
+  }
+
+  private fotosDeApi(r: Json): string[] {
+    const fotos = this.lista(r["fotos"] ?? r["photos"] ?? r["imagens"] ?? r["images"]);
+    return fotos
+      .map((foto) => {
+        if (typeof foto === "string") return foto;
+        const objeto = this.obj(foto);
+        return objeto ? this.txt(objeto["url"] ?? objeto["src"] ?? objeto["path"]) : "";
+      })
+      .filter(Boolean);
+  }
+
   private url(id: string): string {
     const endpoint = this.apiConfig.endpoints.adById.replace(/\/$/, "");
     return apiUrl(this.apiConfig, `${endpoint}/${encodeURIComponent(id)}`);
+  }
+
+  private viewUrl(adId: string, responsibleId: number): string {
+    const endpoint = this.apiConfig.endpoints.announcementViewById.replace(/\/$/, "");
+    return apiUrl(
+      this.apiConfig,
+      `${endpoint}/${encodeURIComponent(adId)}/${encodeURIComponent(responsibleId)}`,
+    );
   }
 
   private obj(v: unknown): Json | null {

@@ -134,10 +134,18 @@
             <div class="login-brand">
                 <button class="icon-btn login-brand-toggle" type="button" (click)="alternarTema()"
                     [attr.aria-pressed]="escuro()" [attr.aria-label]="escuro() ? 'Usar tema claro' : 'Usar tema escuro'">
-                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" stroke="currentColor"
-                            stroke-width="1.6" stroke-linejoin="round" />
-                    </svg>
+                    @if (escuro()) {
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.6" />
+                            <path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+                                stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                        </svg>
+                    } @else {
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"
+                                stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                        </svg>
+                    }
                 </button>
                 <a routerLink="/index">
                     <img class="login-brand-logo" src="/img/refac_logo.png" alt="ReFactor logo" />
