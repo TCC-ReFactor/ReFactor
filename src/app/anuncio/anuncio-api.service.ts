@@ -24,7 +24,7 @@ import {
  *
  *   POST /createAnnouncement/:id → cria anúncio + lote + itens + componentes; id é o responsável
  *   GET  /AnnouncementEditView/:ad/:id → retorna o anúncio pelo ID do anúncio e do responsável
- *   PUT  /anuncios/:id             → atualiza tudo de uma vez (mesmo corpo do POST).
+ *   PUT  /editAnnouncement/:ad/:id → atualiza anúncio; ad é o anúncio e id é o responsável.
  *                             Itens/componentes com `id` são atualizados, sem `id` são criados,
  *                             e os que não vierem no corpo devem ser removidos pelo backend.
  *
@@ -139,8 +139,13 @@ export class AnuncioApiService {
   }
 
   atualizar(id: string, anuncio: AnuncioForm): Observable<AnuncioForm> {
+    const responsibleId = this.authService.getResponsibleId();
+    if (responsibleId === null) {
+      return throwError(() => new Error("Não foi possível identificar o responsável."));
+    }
+
     return this.http
-      .put<Json | null>(this.url(id), this.paraApi(anuncio))
+      .put<Json | null>(this.editUrl(id, responsibleId), this.paraApi(anuncio))
       .pipe(
         map((resposta) => {
           const corpo = resposta ? this.desembrulhar(resposta) : null;
@@ -294,13 +299,16 @@ export class AnuncioApiService {
       .filter(Boolean);
   }
 
-  private url(id: string): string {
-    const endpoint = this.apiConfig.endpoints.adById.replace(/\/$/, "");
-    return apiUrl(this.apiConfig, `${endpoint}/${encodeURIComponent(id)}`);
-  }
-
   private viewUrl(adId: string, responsibleId: number): string {
     const endpoint = this.apiConfig.endpoints.announcementEditViewById.replace(/\/$/, "");
+    return apiUrl(
+      this.apiConfig,
+      `${endpoint}/${encodeURIComponent(adId)}/${encodeURIComponent(responsibleId)}`,
+    );
+  }
+
+  private editUrl(adId: string, responsibleId: number): string {
+    const endpoint = this.apiConfig.endpoints.editAnnouncement.replace(/\/$/, "");
     return apiUrl(
       this.apiConfig,
       `${endpoint}/${encodeURIComponent(adId)}/${encodeURIComponent(responsibleId)}`,

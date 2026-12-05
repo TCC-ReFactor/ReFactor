@@ -12,9 +12,11 @@ import { CamposBase, FORM_DA_PAGINA } from "./campos-base";
     <div class="campos">
       <div class="linha">
         <div class="campo" [class.campo--erro]="erro(tipo)">
-          <label class="campo__rotulo" [for]="id('tipo')">Tipo do Item <span class="obrigatorio">*</span></label>
+          <label class="campo__rotulo" [for]="id('tipo')">Tipo do Item
+            @if (obrigatorios) { <span class="obrigatorio">*</span> }
+          </label>
           <select class="campo__input" [id]="id('tipo')" [name]="id('tipo')" #tipo="ngModel"
-            [(ngModel)]="dados.tipo" (ngModelChange)="mudou.emit()" required>
+            [(ngModel)]="dados.tipo" (ngModelChange)="mudou.emit()" [required]="obrigatorios">
             <option value="">Selecione o tipo</option>
             @for (o of tipos; track o.value) {
               <option [value]="o.value">{{ o.label }}</option>
@@ -26,18 +28,22 @@ import { CamposBase, FORM_DA_PAGINA } from "./campos-base";
         </div>
 
         <div class="campo" [class.campo--erro]="erro(marca)">
-          <label class="campo__rotulo" [for]="id('marca')">Marca <span class="obrigatorio">*</span></label>
+          <label class="campo__rotulo" [for]="id('marca')">Marca
+            @if (obrigatorios) { <span class="obrigatorio">*</span> }
+          </label>
           <input class="campo__input" [id]="id('marca')" [name]="id('marca')" #marca="ngModel"
-            [(ngModel)]="dados.marca" (ngModelChange)="mudou.emit()" required maxlength="60" placeholder="Ex: Dell" />
+            [(ngModel)]="dados.marca" (ngModelChange)="mudou.emit()" [required]="obrigatorios" maxlength="60" placeholder="Ex: Dell" />
           @if (erro(marca)) {
             <span class="campo__erro">Informe a marca.</span>
           }
         </div>
 
         <div class="campo" [class.campo--erro]="erro(modelo)">
-          <label class="campo__rotulo" [for]="id('modelo')">Modelo <span class="obrigatorio">*</span></label>
+          <label class="campo__rotulo" [for]="id('modelo')">Modelo
+            @if (obrigatorios) { <span class="obrigatorio">*</span> }
+          </label>
           <input class="campo__input" [id]="id('modelo')" [name]="id('modelo')" #modelo="ngModel"
-            [(ngModel)]="dados.modelo" (ngModelChange)="mudou.emit()" required maxlength="60"
+            [(ngModel)]="dados.modelo" (ngModelChange)="mudou.emit()" [required]="obrigatorios" maxlength="60"
             placeholder="Ex: Latitude 5520" />
           @if (erro(modelo)) {
             <span class="campo__erro">Informe o modelo.</span>
@@ -51,10 +57,12 @@ import { CamposBase, FORM_DA_PAGINA } from "./campos-base";
         </div>
 
         <div class="campo" [class.campo--erro]="erro(quantidade)">
-          <label class="campo__rotulo" [for]="id('quantidade')">Quantidade <span class="obrigatorio">*</span></label>
+          <label class="campo__rotulo" [for]="id('quantidade')">Quantidade
+            @if (obrigatorios) { <span class="obrigatorio">*</span> }
+          </label>
           <input class="campo__input" [id]="id('quantidade')" [name]="id('quantidade')" type="number"
             inputmode="numeric" min="1" max="10000" step="1" #quantidade="ngModel"
-            [(ngModel)]="dados.quantidade" (ngModelChange)="mudou.emit()" required />
+            [(ngModel)]="dados.quantidade" (ngModelChange)="mudou.emit()" [required]="obrigatorios" />
           @if (erro(quantidade)) {
             <span class="campo__erro">Informe uma quantidade de 1 a 10000.</span>
           }
@@ -72,5 +80,6 @@ import { CamposBase, FORM_DA_PAGINA } from "./campos-base";
 })
 export class ItemCampos extends CamposBase {
   @Input({ required: true }) dados!: ItemForm;
+  @Input() obrigatorios = true;
   readonly tipos = TIPOS_ITEM;
 }

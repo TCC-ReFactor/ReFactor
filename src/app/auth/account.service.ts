@@ -169,6 +169,16 @@ export class AccountService {
       .pipe(map((response) => (response ? this.toUserAd(response, id, changes) : { id, ...changes })));
   }
 
+  deleteMyAd(id: string | number, responsibleId: string | number): Observable<unknown> {
+    const endpoint = this.apiConfig.endpoints.deleteAnnouncement.replace(/\/$/, "");
+    return this.http.delete(
+      apiUrl(
+        this.apiConfig,
+        `${endpoint}/${encodeURIComponent(id)}/${encodeURIComponent(responsibleId)}`,
+      ),
+    );
+  }
+
   private toUserAd(
     response: ApiAdPayload | { result: ApiAdPayload },
     id: string,

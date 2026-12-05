@@ -45,4 +45,13 @@ describe("AccountService", () => {
     expect(ads).toHaveLength(1);
     expect(ads?.[0].id).toBe("anuncio-do-perfil");
   });
+
+  it("deletes an announcement using its ID and responsible ID", () => {
+    service.deleteMyAd("anuncio-42", 15).subscribe();
+
+    const config = TestBed.inject(API_CONFIG);
+    const request = http.expectOne(apiUrl(config, "/deleteAnnouncement/anuncio-42/15"));
+    expect(request.request.method).toBe("DELETE");
+    request.flush(null);
+  });
 });

@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { ActivatedRoute, provideRouter } from "@angular/router";
 import { of } from "rxjs";
+import { vi } from "vitest";
 import { AccountService, UpdateProfileRequest } from "../../auth/account.service";
 import { AuthService } from "../../auth/auth.service";
 
@@ -13,12 +14,14 @@ describe("Perfil", () => {
   let profileRouteId: string | null;
   let profileUpdates: UpdateProfileRequest[];
   let updatedLogins: string[];
+  let deletedAds: Array<{ id: string | number; responsibleId: string | number }>;
 
   beforeEach(async () => {
     requestedIds = [];
     profileRouteId = null;
     profileUpdates = [];
     updatedLogins = [];
+    deletedAds = [];
     await TestBed.configureTestingModule({
       imports: [Perfil],
       providers: [
@@ -48,6 +51,10 @@ describe("Perfil", () => {
             updateMyProfile: (_id: number, changes: UpdateProfileRequest) => {
               profileUpdates.push(changes);
               return of(changes);
+            },
+            deleteMyAd: (id: string | number, responsibleId: string | number) => {
+              deletedAds.push({ id, responsibleId });
+              return of(null);
             },
           },
         },
@@ -87,10 +94,22 @@ describe("Perfil", () => {
     fixture.detectChanges();
 
     const editLink: HTMLAnchorElement = fixture.nativeElement.querySelector(".anuncio__editar");
+    const deleteButton: HTMLButtonElement = fixture.nativeElement.querySelector(".anuncio__excluir");
 
     expect(editLink).toBeTruthy();
     expect(editLink.textContent).toContain("Editar anúncio");
     expect(editLink.getAttribute("href")).toBe("/anuncios/anuncio-teste/editar");
+    expect(deleteButton).toBeTruthy();
+  });
+
+  it("deletes an own ad after confirmation and removes it from the profile", () => {
+    const confirmSpy = vi.spyOn(globalThis, "confirm").mockReturnValue(true);
+
+    component.excluirAnuncio(component.ads[0]);
+
+    expect(deletedAds).toEqual([{ id: "anuncio-teste", responsibleId: 15 }]);
+    expect(component.ads).toHaveLength(0);
+    confirmSpy.mockRestore();
   });
 
   it("requests profile and ads using the logged-in responsible ID", () => {
@@ -113,6 +132,7 @@ describe("Perfil", () => {
     expect(component.isOwnProfile).toBe(false);
     expect(fixture.nativeElement.querySelector(".perfil-acao")).toBeTruthy();
     expect(fixture.nativeElement.querySelector(".anuncio__editar")).toBeNull();
+    expect(fixture.nativeElement.querySelector(".anuncio__excluir")).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain("CPF");
   });
 

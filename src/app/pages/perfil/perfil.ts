@@ -21,6 +21,8 @@ export class Perfil implements OnInit {
   profile: UserProfile | null = null;
   ads: UserAd[] = [];
   errorMessage = "";
+  deleteAdError = "";
+  deletingAdId: string | null = null;
   isLoading = true;
   isOwnProfile = false;
   foto: string | null = null;
@@ -98,6 +100,40 @@ export class Perfil implements OnInit {
   logout(): void {
     this.authService.logout();
     void this.router.navigateByUrl("/login");
+  }
+
+  excluirAnuncio(ad: UserAd): void {
+    const responsibleId = this.authService.getResponsibleId();
+    if (
+      !this.isOwnProfile ||
+      this.deletingAdId !== null ||
+      !this.profile ||
+      responsibleId === null ||
+      String(this.profile.id) !== String(responsibleId)
+    ) {
+      return;
+    }
+    if (!confirm(`Excluir "${ad.title}"? Esta ação não pode ser desfeita.`)) return;
+
+    this.deleteAdError = "";
+    this.deletingAdId = String(ad.id);
+    this.accountService.deleteMyAd(ad.id, responsibleId).subscribe({
+      next: () => {
+        this.ads = this.ads.filter((item) => String(item.id) !== String(ad.id));
+        this.deletingAdId = null;
+        this.cdr.markForCheck();
+      },
+      error: (error: unknown) => {
+        console.error("Erro ao excluir anúncio:", error);
+        this.deleteAdError = "Não foi possível excluir o anúncio. Tente novamente.";
+        this.deletingAdId = null;
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  estaExcluindo(ad: UserAd): boolean {
+    return this.deletingAdId === String(ad.id);
   }
 
   // ---------- editar perfil ----------

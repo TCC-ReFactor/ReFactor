@@ -14,9 +14,11 @@ const MAX_BYTES = 3 * 1024 * 1024;
   template: `
     <div class="campos">
       <div class="campo" [class.campo--erro]="erro(titulo)">
-        <label class="campo__rotulo" [for]="id('titulo')">Título do Anúncio <span class="obrigatorio">*</span></label>
+        <label class="campo__rotulo" [for]="id('titulo')">Título do Anúncio
+          @if (obrigatorios) { <span class="obrigatorio">*</span> }
+        </label>
         <input class="campo__input" [id]="id('titulo')" [name]="id('titulo')" #titulo="ngModel"
-          [(ngModel)]="dados.titulo" (ngModelChange)="mudou.emit()" required minlength="3" maxlength="80"
+          [(ngModel)]="dados.titulo" (ngModelChange)="mudou.emit()" [required]="obrigatorios" minlength="3" maxlength="80"
           placeholder="Ex: Notebooks Lenovo" />
         @if (erro(titulo)) {
           <span class="campo__erro">Informe um título com pelo menos 3 caracteres.</span>
@@ -70,9 +72,11 @@ const MAX_BYTES = 3 * 1024 * 1024;
 
       <div class="linha">
         <div class="campo" [class.campo--erro]="erro(condicao)">
-          <label class="campo__rotulo" [for]="id('condicao')">Condição <span class="obrigatorio">*</span></label>
+          <label class="campo__rotulo" [for]="id('condicao')">Condição
+            @if (obrigatorios) { <span class="obrigatorio">*</span> }
+          </label>
           <select class="campo__input" [id]="id('condicao')" [name]="id('condicao')" #condicao="ngModel"
-            [(ngModel)]="dados.condicao" (ngModelChange)="mudou.emit()" required>
+            [(ngModel)]="dados.condicao" (ngModelChange)="mudou.emit()" [required]="obrigatorios">
             <option value="">Selecione</option>
             @for (o of condicoes; track o.value) {
               <option [value]="o.value">{{ o.label }}</option>
@@ -95,9 +99,11 @@ const MAX_BYTES = 3 * 1024 * 1024;
       </div>
 
       <div class="campo" [class.campo--erro]="erro(descricao)">
-        <label class="campo__rotulo" [for]="id('descricao')">Descrição do Produto <span class="obrigatorio">*</span></label>
+        <label class="campo__rotulo" [for]="id('descricao')">Descrição do Produto
+          @if (obrigatorios) { <span class="obrigatorio">*</span> }
+        </label>
         <textarea class="campo__input" [id]="id('descricao')" [name]="id('descricao')" #descricao="ngModel"
-          [(ngModel)]="dados.descricao" (ngModelChange)="mudou.emit()" required minlength="10" maxlength="1000"
+          [(ngModel)]="dados.descricao" (ngModelChange)="mudou.emit()" [required]="obrigatorios" minlength="10" maxlength="1000"
           placeholder="Descreva o estado, especificações e o que acompanha o produto."></textarea>
         <div class="campo__ajuda">
           @if (erro(descricao)) {
@@ -114,6 +120,7 @@ const MAX_BYTES = 3 * 1024 * 1024;
 export class AnuncioCampos extends CamposBase {
   @Input({ required: true }) dados!: AnuncioForm;
   @Input() comFotos = true;
+  @Input() obrigatorios = true;
 
   readonly condicoes = CONDICOES;
   readonly maxFotos = MAX_FOTOS;

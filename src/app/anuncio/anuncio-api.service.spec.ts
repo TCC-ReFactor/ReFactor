@@ -58,4 +58,18 @@ describe("AnuncioApiService", () => {
     expect(request.request.body.id_responsavel).toBe(15);
     request.flush({ id: "anuncio-42" });
   });
+
+  it("updates an announcement using its ID and the responsible ID in the route", () => {
+    let updated: AnuncioForm | undefined;
+    service.atualizar("anuncio-42", novoAnuncio()).subscribe((result) => (updated = result));
+
+    const config = TestBed.inject(API_CONFIG);
+    const request = http.expectOne(
+      apiUrl(config, "/editAnnouncement/anuncio-42/15"),
+    );
+    expect(request.request.method).toBe("PUT");
+    request.flush(null);
+
+    expect(updated?.titulo).toBe("");
+  });
 });

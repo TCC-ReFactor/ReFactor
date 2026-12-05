@@ -240,6 +240,9 @@
             {{ isOwnProfile ? "Meus anúncios" : "Anúncios de " + (profile.nome || profile.login || "este usuário") }}
           </h2>
           <p class="anuncios-contagem">{{ ads.length }} anúncios publicados</p>
+          @if (deleteAdError) {
+            <p class="perfil-status perfil-status--erro" role="alert">{{ deleteAdError }}</p>
+          }
 
           @if (ads.length === 0) {
             <p class="anuncios-vazio">Você ainda não possui anúncios.</p>
@@ -264,9 +267,15 @@
                     }
                   </div>
                   @if (isOwnProfile) {
-                    <a class="btn btn--primario anuncio__editar" [routerLink]="['/anuncios', ad.id, 'editar']">
-                      Editar anúncio
-                    </a>
+                    <div class="anuncio__acoes">
+                      <a class="btn btn--primario anuncio__editar" [routerLink]="['/anuncios', ad.id, 'editar']">
+                        Editar anúncio
+                      </a>
+                      <button class="btn anuncio__excluir" type="button" (click)="excluirAnuncio(ad)"
+                        [disabled]="deletingAdId !== null" [attr.aria-label]="'Excluir anúncio ' + ad.title">
+                        {{ estaExcluindo(ad) ? "Excluindo..." : "Excluir" }}
+                      </button>
+                    </div>
                   }
                 </li>
               }

@@ -352,6 +352,13 @@
   font-weight: 700;
 }
 
+.anuncio__acoes {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .btn--primario {
   display: inline-flex;
   flex: 0 0 auto;
@@ -375,7 +382,31 @@
   background: var(--verde-400);
 }
 
+.anuncio__excluir {
+  border: 1.5px solid #a12121;
+  border-radius: 999px;
+  padding: 0.55rem 0.9rem;
+  background: transparent;
+  color: #a12121;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--transicao), color var(--transicao);
+}
+
+.anuncio__excluir:hover:not(:disabled) {
+  background: #a12121;
+  color: var(--branco);
+}
+
+.anuncio__excluir:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 .btn--primario:focus-visible,
+.anuncio__excluir:focus-visible,
 .perfil-header__btn:focus-visible,
 .perfil-header__voltar:focus-visible {
   outline: 3px solid var(--verde-400);
@@ -422,9 +453,11 @@
     flex-basis: calc(100% - 90px);
   }
 
-  .anuncio__editar {
+  .anuncio__acoes {
     width: 100%;
   }
+
+  .anuncio__acoes > * { flex: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -458,6 +491,16 @@
 
 :host(.escuro) .perfil-status--erro {
   color: #ff9b9b;
+}
+
+:host(.escuro) .anuncio__excluir {
+  border-color: #ff9b9b;
+  color: #ffb4b4;
+}
+
+:host(.escuro) .anuncio__excluir:hover:not(:disabled) {
+  background: #a12121;
+  color: var(--branco);
 }
 
 /* =========== Tema, editar e compartilhar perfil =========== */

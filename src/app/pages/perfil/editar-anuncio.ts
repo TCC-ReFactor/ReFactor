@@ -14,7 +14,6 @@ import {
   itemValido,
   novoComponente,
   novoItem,
-  problemasDoLote,
   rotulo,
 } from "../../anuncio/anuncio.model";
 import { AnuncioCampos } from "../../anuncio/campos/anuncio-campos";
@@ -24,13 +23,6 @@ import { LoteCampos } from "../../anuncio/campos/lote-campos";
 import { TemaService } from "../../tema.service";
 
 type Aba = "anuncio" | "lote" | "itens";
-
-interface Problema {
-  texto: string;
-  aba: Aba;
-  item?: ItemForm;
-  componente?: ComponenteForm;
-}
 
 @Component({
   host: { "[class.escuro]": "tema.escuro()" },
@@ -58,7 +50,6 @@ export class EditarAnuncio implements OnInit {
   readonly salvo = signal(false);
   readonly erroCarregar = signal("");
   readonly erroSalvar = signal("");
-  readonly problemas = signal<Problema[]>([]);
   /** Muda para recriar todo o formulário (ao carregar, salvar ou desfazer). */
   readonly versao = signal(0);
 
@@ -150,8 +141,6 @@ export class EditarAnuncio implements OnInit {
 
   mudou(): void {
     this.salvo.set(false);
-    // Atualiza a lista de pendências enquanto a pessoa corrige.
-    if (this.problemas().length) this.problemas.set(this.validar());
   }
 
   // ---------- itens e componentes ----------
@@ -193,39 +182,13 @@ export class EditarAnuncio implements OnInit {
     return itemValido(item) && item.componentes.length > 0 && item.componentes.every(componenteValido);
   }
 
-  // ---------- validação ----------
-
-  private validar(): Problema[] {
-    const ad = this.ad;
-    if (!ad) return [];
-    const p: Problema[] = [];
-
-    if (ad.titulo.trim().length < 3) p.push({ texto: "Título do anúncio", aba: "anuncio" });
-    if (!ad.condicao) p.push({ texto: "Condição do anúncio", aba: "anuncio" });
-    if (ad.descricao.trim().length < 10) p.push({ texto: "Descrição do anúncio", aba: "anuncio" });
-
-    for (const problema of problemasDoLote(ad.lote)) {
-      p.push({ ...problema, aba: problema.parte === "lote" ? "lote" : "itens" });
-    }
-    return p;
-  }
-
-  irPara(problema: Problema): void {
-    this.aba.set(problema.aba);
-    if (problema.item) this.abertos.add(problema.item);
-    if (problema.componente) this.abertos.add(problema.componente);
-  }
-
   // ---------- ações ----------
 
   salvar(form: NgForm): void {
     if (!this.ad || this.salvando()) return;
 
-    const problemas = this.validar();
-    this.problemas.set(problemas);
-    if (problemas.length || form.invalid) {
+    if (form.invalid) {
       form.control.markAllAsTouched();
-      if (problemas.length) this.irPara(problemas[0]);
       return;
     }
 
@@ -251,7 +214,6 @@ export class EditarAnuncio implements OnInit {
     if (!this.original) return;
     form.resetForm();
     this.definir(JSON.parse(this.original) as AnuncioForm);
-    this.problemas.set([]);
     this.erroSalvar.set("");
     this.salvo.set(false);
   }

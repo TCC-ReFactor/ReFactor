@@ -11,9 +11,11 @@ import { CamposBase, FORM_DA_PAGINA } from "./campos-base";
   template: `
     <div class="campos">
       <div class="campo" [class.campo--erro]="erro(titulo)">
-        <label class="campo__rotulo" [for]="id('titulo')">Título do Lote <span class="obrigatorio">*</span></label>
+        <label class="campo__rotulo" [for]="id('titulo')">Título do Lote
+          @if (obrigatorios) { <span class="obrigatorio">*</span> }
+        </label>
         <input class="campo__input" [id]="id('titulo')" [name]="id('titulo')" #titulo="ngModel"
-          [(ngModel)]="dados.titulo" (ngModelChange)="mudou.emit()" required minlength="3" maxlength="80"
+          [(ngModel)]="dados.titulo" (ngModelChange)="mudou.emit()" [required]="obrigatorios" minlength="3" maxlength="80"
           placeholder="Ex: Lote 001 - Equipamentos TI" />
         @if (erro(titulo)) {
           <span class="campo__erro">Informe um título para o lote.</span>
@@ -22,9 +24,11 @@ import { CamposBase, FORM_DA_PAGINA } from "./campos-base";
 
       <div class="linha">
         <div class="campo" [class.campo--erro]="erro(condicao)">
-          <label class="campo__rotulo" [for]="id('condicao')">Condição <span class="obrigatorio">*</span></label>
+          <label class="campo__rotulo" [for]="id('condicao')">Condição
+            @if (obrigatorios) { <span class="obrigatorio">*</span> }
+          </label>
           <select class="campo__input" [id]="id('condicao')" [name]="id('condicao')" #condicao="ngModel"
-            [(ngModel)]="dados.condicao" (ngModelChange)="mudou.emit()" required>
+            [(ngModel)]="dados.condicao" (ngModelChange)="mudou.emit()" [required]="obrigatorios">
             <option value="">Selecione</option>
             @for (o of condicoes; track o.value) {
               <option [value]="o.value">{{ o.label }}</option>
@@ -47,5 +51,6 @@ import { CamposBase, FORM_DA_PAGINA } from "./campos-base";
 })
 export class LoteCampos extends CamposBase {
   @Input({ required: true }) dados!: LoteForm;
+  @Input() obrigatorios = true;
   readonly condicoes = CONDICOES;
 }

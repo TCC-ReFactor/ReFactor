@@ -56,12 +56,14 @@
             <!-- As três partes ficam no formulário o tempo todo (só escondidas), para validar tudo junto. -->
             <section class="painel" id="painel-anuncio" role="tabpanel" aria-labelledby="aba-anuncio"
               [hidden]="aba() !== 'anuncio'">
-              <app-anuncio-campos [chave]="'ed' + v + '-anuncio'" [dados]="ad" (mudou)="mudou()" />
+              <app-anuncio-campos [chave]="'ed' + v + '-anuncio'" [dados]="ad" [obrigatorios]="false"
+                (mudou)="mudou()" />
             </section>
 
             <section class="painel" id="painel-lote" role="tabpanel" aria-labelledby="aba-lote"
               [hidden]="aba() !== 'lote'">
-              <app-lote-campos [chave]="'ed' + v + '-lote'" [dados]="ad.lote" (mudou)="mudou()" />
+              <app-lote-campos [chave]="'ed' + v + '-lote'" [dados]="ad.lote" [obrigatorios]="false"
+                (mudou)="mudou()" />
             </section>
 
             <section class="painel" id="painel-itens" role="tabpanel" aria-labelledby="aba-itens"
@@ -98,7 +100,8 @@
                     </div>
 
                     <div class="item__corpo" [id]="'item-corpo-' + chave(item)" [hidden]="!aberto(item)">
-                      <app-item-campos [chave]="'ed' + v + '-item' + chave(item)" [dados]="item" (mudou)="mudou()" />
+                      <app-item-campos [chave]="'ed' + v + '-item' + chave(item)" [dados]="item"
+                        [obrigatorios]="false" (mudou)="mudou()" />
 
                       <div class="componentes">
                         <h3 class="componentes__titulo">Componentes ({{ item.componentes.length }})</h3>
@@ -131,7 +134,7 @@
                               </div>
                               <div class="componente__corpo" [id]="'comp-corpo-' + chave(c)" [hidden]="!aberto(c)">
                                 <app-componente-campos [chave]="'ed' + v + '-comp' + chave(c)" [dados]="c"
-                                  (mudou)="mudou()" />
+                                  [obrigatorios]="false" (mudou)="mudou()" />
                               </div>
                             </li>
                           }
@@ -157,16 +160,6 @@
             </section>
           }
 
-          @if (problemas().length) {
-            <div class="aviso aviso--erro" role="alert">
-              <p>Revise antes de salvar:</p>
-              <ul>
-                @for (p of problemas(); track $index) {
-                  <li><button type="button" (click)="irPara(p)">{{ p.texto }}</button></li>
-                }
-              </ul>
-            </div>
-          }
           @if (erroSalvar()) {
             <p class="aviso aviso--erro" role="alert">{{ erroSalvar() }}</p>
           }
