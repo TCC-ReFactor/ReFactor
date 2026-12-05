@@ -1,0 +1,42 @@
+<section class="feed" aria-label="Publicações recentes">
+  <div class="feed-heading">
+    <h2>Publicações recentes</h2>
+    <p>O que a comunidade está destinando para reciclagem agora</p>
+  </div>
+
+  <div class="carousel-wrap" (focusin)="aoFocar($event)" (focusout)="pausar(false)">
+    <button class="carousel-btn carousel-prev" type="button" (click)="rolar(-1)"
+      aria-label="Publicação anterior">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          stroke-linejoin="round" />
+      </svg>
+    </button>
+
+    <ul class="carousel-track" #trilho (scroll)="aoRolar()">
+      @for (slide of slides; track $index) {
+        <li class="post-card" [attr.aria-hidden]="slide.copia ? 'true' : null">
+          @if (slide.post.foto) {
+            <img class="post-foto" [src]="slide.post.foto" [alt]="slide.copia ? '' : slide.post.titulo" />
+          } @else {
+            <div class="post-foto" aria-hidden="true"></div>
+          }
+          <div class="post-body">
+            <p class="post-title">{{ slide.post.titulo }}</p>
+            <p class="post-meta">Publicado por {{ slide.post.autor }}</p>
+            <a class="post-link" [routerLink]="['/ad-detail', slide.post.id]"
+              [attr.tabindex]="slide.copia ? -1 : null">Ver mais...</a>
+          </div>
+        </li>
+      }
+    </ul>
+
+    <button class="carousel-btn carousel-next" type="button" (click)="rolar(1)"
+      aria-label="Próxima publicação">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          stroke-linejoin="round" />
+      </svg>
+    </button>
+  </div>
+</section>

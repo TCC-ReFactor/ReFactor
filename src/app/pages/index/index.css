@@ -161,136 +161,6 @@ h1, h2, h3 {
 .hero-art { display: flex; justify-content: center; }
 .hero-art img { width: min(340px, 100%); height: auto; border-radius: 24px; object-fit: cover; }
 
-/* =========== Feed / Carousel =========== */
-
-.feed {
-  padding: clamp(2.5rem, 5vw, 3.5rem) clamp(1.25rem, 4vw, 3rem);
-  background: var(--fundo-alt);
-  max-width: 100%;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.feed-heading {
-  width: 100%;
-  text-align: center;
-}
-
-.feed-heading h2 {
-  font-size: clamp(1.4rem, 2.4vw, 1.9rem);
-  color: var(--verde-900);
-}
-.feed-heading p {
-  margin: 0.4rem 0 1.75rem;
-  color: var(--cinza-texto);
-}
-
-.carousel-wrap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  width: 100%;
-  max-width: 1400px;
-}
-
-.carousel-track {
-  display: flex;
-  gap: 1.35rem;
-  overflow-x: auto;
-  scroll-behavior: smooth;
-  scrollbar-width: none;
-  padding: 0.25rem 0.8rem 0.85rem;
-  /* os cards sempre passam da largura (lista repetida 3x), então começam da esquerda */
-  justify-content: flex-start;
-  width: 100%;
-  min-height: 250px;
-}
-.carousel-track::-webkit-scrollbar { display: none; }
-
-.carousel-btn {
-  flex: 0 0 auto;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 1.5px solid var(--verde-700);
-  background: var(--branco);
-  color: var(--verde-800);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: background var(--transicao), color var(--transicao);
-}
-.carousel-btn:hover { background: var(--verde-700); color: var(--branco); }
-.carousel-btn svg { width: 18px; height: 18px; }
-
-.post-card {
-  flex: 0 0 auto;
-  width: 240px;
-  background: var(--branco);
-  border-radius: var(--raio-md);
-  overflow: hidden;
-  box-shadow: var(--sombra-card);
-  border: 1px solid rgba(15, 58, 32, 0.06);
-}
-
-.post-foto {
-  display: block;
-  width: 100%;
-  height: 150px;
-  object-fit: cover;
-  background: var(--fundo-alt);
-}
-
-.post-body { padding: 1rem 1.1rem 1.1rem; }
-
-.post-title {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--texto);
-  margin: 0 0 0.2rem;
-}
-
-.post-meta {
-  font-size: 0.85rem;
-  color: var(--cinza-texto);
-  margin: 0 0 0.8rem;
-}
-
-.post-link {
-  display: inline-block;
-  width: 100%;
-  text-align: center;
-  padding: 0.6rem 0;
-  border-radius: var(--raio-sm);
-  background: var(--verde-700);
-  color: var(--branco);
-  font-size: 0.85rem;
-  font-weight: 600;
-  transition: background var(--transicao);
-}
-.post-link:hover { background: var(--verde-500); color: var(--verde-950); }
-
-.carousel-dots {
-  display: flex;
-  justify-content: center;
-  gap: 0.4rem;
-  margin-top: 1.5rem;
-}
-
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--cinza-claro);
-  border: none;
-  cursor: pointer;
-  transition: background var(--transicao), transform var(--transicao);
-}
-.dot.is-active { background: var(--verde-700); transform: scale(1.25); }
-
 /* =========== Footer =========== */
 
 .footer {
@@ -331,7 +201,6 @@ h1, h2, h3 {
 
 @media (max-width: 520px) {
   .header { flex-wrap: wrap; }
-  .post-card { width: 168px; }
 }
 
 /* =========== Tema escuro =========== */
@@ -349,40 +218,4 @@ h1, h2, h3 {
 :host(.escuro) .header,
 :host(.escuro) .footer {
   background: #07110b;
-}
-
-:host(.escuro) .feed {
-  background: #0f1d15;
-}
-
-:host(.escuro) .feed-heading h2 {
-  color: var(--verde-200);
-}
-
-:host(.escuro) .feed-heading p,
-:host(.escuro) .post-meta {
-  color: #9fb3a5;
-}
-
-:host(.escuro) .post-card {
-  background: #17291f;
-  border-color: rgba(182, 255, 193, 0.1);
-}
-
-:host(.escuro) .post-title {
-  color: #e8f2ea;
-}
-
-:host(.escuro) .carousel-btn {
-  background: #17291f;
-  border-color: var(--verde-500);
-  color: var(--verde-400);
-}
-
-:host(.escuro) .dot {
-  background: #3d5a47;
-}
-
-:host(.escuro) .dot.is-active {
-  background: var(--verde-500);
 }

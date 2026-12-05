@@ -4,7 +4,7 @@ import { TestBed } from "@angular/core/testing";
 import { API_CONFIG, apiUrl } from "../auth/api.config";
 import { AuthService } from "../auth/auth.service";
 import { AnuncioApiService } from "./anuncio-api.service";
-import { AnuncioForm } from "./anuncio.model";
+import { AnuncioFeedItem, AnuncioForm, novoAnuncio } from "./anuncio.model";
 
 describe("AnuncioApiService", () => {
   let service: AnuncioApiService;
@@ -36,5 +36,26 @@ describe("AnuncioApiService", () => {
 
     expect(anuncio?.id).toBe("anuncio-42");
     expect(anuncio?.titulo).toBe("Anúncio do perfil");
+  });
+
+  it("extracts announcements from the carousel response object", () => {
+    let anuncios: AnuncioFeedItem[] | undefined;
+    service.obterAnunciosCarrossel().subscribe((result) => (anuncios = result));
+
+    const config = TestBed.inject(API_CONFIG);
+    const request = http.expectOne(apiUrl(config, "/announcementsCarousel"));
+    request.flush({ announcements: [{ id: "anuncio-42", titulo: "Anúncio do carrossel" }] });
+
+    expect(anuncios).toEqual([{ id: "anuncio-42", titulo: "Anúncio do carrossel" }]);
+  });
+
+  it("creates an announcement using the responsible ID in the route", () => {
+    service.criar(novoAnuncio()).subscribe();
+
+    const config = TestBed.inject(API_CONFIG);
+    const request = http.expectOne(apiUrl(config, "/createAnnouncement/15"));
+    expect(request.request.method).toBe("POST");
+    expect(request.request.body.id_responsavel).toBe(15);
+    request.flush({ id: "anuncio-42" });
   });
 });

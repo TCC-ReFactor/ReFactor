@@ -22,7 +22,7 @@ import {
  * Todo o formato trocado com o backend está concentrado neste arquivo.
  * Se as rotas ou os nomes dos campos forem diferentes, ajuste apenas aqui.
  *
- *   POST /anuncios          → cria anúncio + lote + itens + componentes (corpo aninhado)
+ *   POST /createAnnouncement/:id → cria anúncio + lote + itens + componentes; id é o responsável
  *   GET  /AnnouncementEditView/:ad/:id → retorna o anúncio pelo ID do anúncio e do responsável
  *   PUT  /anuncios/:id             → atualiza tudo de uma vez (mesmo corpo do POST).
  *                             Itens/componentes com `id` são atualizados, sem `id` são criados,
@@ -33,6 +33,42 @@ import {
 
 type Json = Record<string, unknown>;
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isAnuncioFeedItem(value: unknown): value is AnuncioFeedItem {
+  return (
+    isRecord(value) &&
+    "id" in value &&
+    (typeof value["id"] === "string" || typeof value["id"] === "number")
+  );
+}
+
+function isAnuncioFeedItemArray(value: unknown): value is AnuncioFeedItem[] {
+  return Array.isArray(value) && value.every(isAnuncioFeedItem);
+}
+
+function anunciosDoCarrossel(resposta: unknown): AnuncioFeedItem[] {
+  const raiz = isRecord(resposta) ? resposta : null;
+  const dados = raiz && isRecord(raiz["data"]) ? raiz["data"] : null;
+  const recipientes = [raiz, dados];
+
+  const lista = Array.isArray(resposta)
+    ? resposta
+    : recipientes
+        .flatMap((recipiente) =>
+          recipiente ? ["announcements", "result", "anuncios", "data"].map((chave) => recipiente[chave]) : [],
+        )
+        .find(Array.isArray);
+
+  if (!isAnuncioFeedItemArray(lista)) {
+    throw new Error("A API do carrossel não retornou uma lista válida de anúncios.");
+  }
+
+  return lista;
+}
+
 @Injectable({ providedIn: "root" })
 export class AnuncioApiService {
   private readonly http = inject(HttpClient);
@@ -40,10 +76,15 @@ export class AnuncioApiService {
   private readonly authService = inject(AuthService);
 
   criar(anuncio: AnuncioForm): Observable<unknown> {
-    const endpoint = this.apiConfig.endpoints.adById.replace(/\/$/, "");
-    return this.http.post(apiUrl(this.apiConfig, endpoint), {
+    const responsibleId = this.authService.getResponsibleId();
+    if (responsibleId === null) {
+      return throwError(() => new Error("Não foi possível identificar o responsável."));
+    }
+
+    const endpoint = this.apiConfig.endpoints.createAnnouncement.replace(/\/$/, "");
+    return this.http.post(apiUrl(this.apiConfig, `${endpoint}/${encodeURIComponent(responsibleId)}`), {
       ...this.paraApi(anuncio),
-      id_responsavel: this.authService.getResponsibleId(),
+      id_responsavel: responsibleId,
     });
   }
 
@@ -73,6 +114,13 @@ export class AnuncioApiService {
     return this.http.get<AnuncioFeedPage>(
       apiUrl(this.apiConfig, `${endpoint}/${encodeURIComponent(page)}`),
     );
+  }
+
+  obterAnunciosCarrossel(): Observable<AnuncioFeedItem[]> {
+    const endpoint = this.apiConfig.endpoints.announcementsCarousel.replace(/\/$/, "");
+    return this.http
+      .get<unknown>(apiUrl(this.apiConfig, endpoint))
+      .pipe(map((resposta) => anunciosDoCarrossel(resposta)));
   }
 
   buscarNoFeed(id: string): Observable<AnuncioFeedItem | null> {

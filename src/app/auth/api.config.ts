@@ -7,6 +7,8 @@ export interface ApiConfig {
     profileById: string;
     adsByResponsibleId: string;
     adsFeedByPage: string;
+    announcementsCarousel: string;
+    createAnnouncement: string;
     announcementEditViewById: string;
     adById: string;
     createOrganization: string;
@@ -23,6 +25,8 @@ export const API_CONFIG = new InjectionToken<ApiConfig>("API_CONFIG", {
       profileById: "/profile",
       adsByResponsibleId: "/announcementsPage",
       adsFeedByPage: "/announcementsFeed",
+      announcementsCarousel: "/announcementsCarousel",
+      createAnnouncement: "/createAnnouncement",
       announcementEditViewById: "/AnnouncementEditView",
       adById: "/anuncios",
       createOrganization: "/createOrg",
