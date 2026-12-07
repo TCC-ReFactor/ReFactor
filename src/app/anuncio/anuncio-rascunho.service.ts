@@ -17,6 +17,7 @@ export class AnuncioRascunhoService {
   atualizar(mudanca: (a: AnuncioForm) => void): void {
     const copia = clonar(this.anuncio());
     copia.fotos = this.anuncio().fotos;
+    copia.arquivosFotos = this.anuncio().arquivosFotos;
     mudanca(copia);
     this.anuncio.set(copia);
     this.salvar();
@@ -44,6 +45,7 @@ export class AnuncioRascunhoService {
         ...base,
         ...dados,
         fotos: [],
+        arquivosFotos: [],
         lote: { ...base.lote, ...(dados.lote ?? {}), itens: dados.lote?.itens ?? [] },
       };
     } catch {
@@ -54,7 +56,10 @@ export class AnuncioRascunhoService {
   private salvar(): void {
     if (!this.browser) return;
     try {
-      sessionStorage.setItem(CHAVE, JSON.stringify({ ...this.anuncio(), fotos: [] }));
+      sessionStorage.setItem(
+        CHAVE,
+        JSON.stringify({ ...this.anuncio(), fotos: [], arquivosFotos: [] }),
+      );
     } catch {
       /* armazenamento indisponível ou cheio */
     }

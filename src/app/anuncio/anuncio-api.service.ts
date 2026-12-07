@@ -23,10 +23,8 @@ import {
  * Se as rotas ou os nomes dos campos forem diferentes, ajuste apenas aqui.
  *
  *   POST /createAnnouncement/:id → cria anúncio + lote + itens + componentes; id é o responsável
- *   GET  /AnnouncementEditView/:ad/:id → retorna o anúncio pelo ID do anúncio e do responsável
- *   PUT  /editAnnouncement/:ad/:id → atualiza anúncio; ad é o anúncio e id é o responsável.
- *                             Itens/componentes com `id` são atualizados, sem `id` são criados,
- *                             e os que não vierem no corpo devem ser removidos pelo backend.
+ *   GET  /announcementEditView/:ad/:id → retorna o anúncio pelo ID do anúncio e do responsável
+ *   PUT  /editAnnouncement/:ad/:id → atualiza anúncio e acrescenta arquivos enviados em `imagens`.
  *
  * Os campos usam nomes em português (titulo, descricao...), como o restante da API.
  */
@@ -82,10 +80,13 @@ export class AnuncioApiService {
     }
 
     const endpoint = this.apiConfig.endpoints.createAnnouncement.replace(/\/$/, "");
-    return this.http.post(apiUrl(this.apiConfig, `${endpoint}/${encodeURIComponent(responsibleId)}`), {
-      ...this.paraApi(anuncio),
-      id_responsavel: responsibleId,
-    });
+    return this.http.post(
+      apiUrl(this.apiConfig, `${endpoint}/${encodeURIComponent(responsibleId)}`),
+      this.paraFormData(anuncio, {
+        ...this.paraApi(anuncio),
+        id_responsavel: responsibleId,
+      }),
+    );
   }
 
   obter(adId: string): Observable<AnuncioForm> {
@@ -145,7 +146,10 @@ export class AnuncioApiService {
     }
 
     return this.http
-      .put<Json | null>(this.editUrl(id, responsibleId), this.paraApi(anuncio))
+      .put<Json | null>(
+        this.editUrl(id, responsibleId),
+        this.paraFormData(anuncio, this.paraApi(anuncio)),
+      )
       .pipe(
         map((resposta) => {
           const corpo = resposta ? this.desembrulhar(resposta) : null;
@@ -193,9 +197,22 @@ export class AnuncioApiService {
     };
   }
 
+  private paraFormData(anuncio: AnuncioForm, dados: Json): FormData {
+    const formData = new FormData();
+    for (const [chave, valor] of Object.entries(dados)) {
+      if (chave === "fotos" || valor === undefined || valor === null) continue;
+      formData.append(chave, typeof valor === "string" ? valor : JSON.stringify(valor));
+    }
+    for (const arquivo of anuncio.arquivosFotos) {
+      if (arquivo) formData.append("imagens", arquivo, arquivo.name);
+    }
+    return formData;
+  }
+
   private deApi(r: Json, id: string): AnuncioForm {
     const lote = (this.obj(r["lote"]) ?? this.primeiro(r["lotes"] ?? r["lots"]) ?? {}) as Json;
     const itens = this.lista(lote["itens"] ?? r["itens"]);
+    const fotos = this.fotosDeApi(r);
 
     return {
       id:
@@ -212,7 +229,8 @@ export class AnuncioApiService {
       descricao: this.txt(r["descricao"] ?? r["description"]),
       condicao: normalizarOpcao(CONDICOES, r["condicao"] ?? r["condition"]),
       preco: this.num(r["preco"] ?? r["price"]),
-      fotos: this.fotosDeApi(r),
+      fotos,
+      arquivosFotos: fotos.map(() => null),
       lote: {
         id: lote["id"] as string | number | undefined,
         titulo: this.txt(lote["titulo"] ?? lote["title"]),
@@ -277,13 +295,15 @@ export class AnuncioApiService {
 
   private anuncioDoFeed(item: AnuncioFeedItem, id: string): AnuncioForm {
     const preco = item.preco ?? item.price;
+    const fotos = this.fotosDeApi(item as unknown as Json);
     return {
       id: item.id ?? id,
       titulo: this.txt(item.titulo),
       descricao: this.txt(item.descricao),
       condicao: normalizarOpcao(CONDICOES, item.condicao ?? item.condition ?? item.estado),
       preco: this.num(preco),
-      fotos: this.fotosDeApi(item as unknown as Json),
+      fotos,
+      arquivosFotos: fotos.map(() => null),
       lote: { titulo: "", condicao: "", observacoes: "", itens: [] },
     };
   }

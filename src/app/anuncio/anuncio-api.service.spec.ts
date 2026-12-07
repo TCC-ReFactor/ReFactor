@@ -30,12 +30,21 @@ describe("AnuncioApiService", () => {
 
     const config = TestBed.inject(API_CONFIG);
     const request = http.expectOne(
-      apiUrl(config, "/AnnouncementEditView/anuncio-42/15"),
+      apiUrl(config, "/announcementEditView/anuncio-42/15"),
     );
-    request.flush({ id: "anuncio-42", titulo: "Anúncio do perfil", descricao: "" });
+    request.flush({
+      result: {
+        id: "anuncio-42",
+        titulo: "Anúncio do perfil",
+        descricao: "",
+        imagens: [{ url: "https://images.example/ad.png", public_id: "ad-image" }],
+      },
+    });
 
     expect(anuncio?.id).toBe("anuncio-42");
     expect(anuncio?.titulo).toBe("Anúncio do perfil");
+    expect(anuncio?.fotos).toEqual(["https://images.example/ad.png"]);
+    expect(anuncio?.arquivosFotos).toEqual([null]);
   });
 
   it("extracts announcements from the carousel response object", () => {
@@ -50,12 +59,20 @@ describe("AnuncioApiService", () => {
   });
 
   it("creates an announcement using the responsible ID in the route", () => {
-    service.criar(novoAnuncio()).subscribe();
+    const anuncio = novoAnuncio();
+    const image = new File(["image"], "ad.png", { type: "image/png" });
+    anuncio.titulo = "Notebook";
+    anuncio.arquivosFotos = [image];
+    service.criar(anuncio).subscribe();
 
     const config = TestBed.inject(API_CONFIG);
     const request = http.expectOne(apiUrl(config, "/createAnnouncement/15"));
     expect(request.request.method).toBe("POST");
-    expect(request.request.body.id_responsavel).toBe(15);
+    const body = request.request.body as FormData;
+    expect(body.get("id_responsavel")).toBe("15");
+    expect(body.get("titulo")).toBe("Notebook");
+    expect((body.get("imagens") as File).name).toBe(image.name);
+    expect(body.has("fotos")).toBe(false);
     request.flush({ id: "anuncio-42" });
   });
 
@@ -71,5 +88,22 @@ describe("AnuncioApiService", () => {
     request.flush(null);
 
     expect(updated?.titulo).toBe("");
+  });
+
+  it("adds new announcement images as multipart files during editing", () => {
+    const anuncio = novoAnuncio();
+    const existingPhoto = "https://images.example/existing.png";
+    const newImage = new File(["image"], "new.png", { type: "image/png" });
+    anuncio.fotos = [existingPhoto, "data:image/png;base64,preview"];
+    anuncio.arquivosFotos = [null, newImage];
+    service.atualizar("anuncio-42", anuncio).subscribe();
+
+    const config = TestBed.inject(API_CONFIG);
+    const request = http.expectOne(apiUrl(config, "/editAnnouncement/anuncio-42/15"));
+    expect(request.request.method).toBe("PUT");
+    const body = request.request.body as FormData;
+    expect((body.get("imagens") as File).name).toBe(newImage.name);
+    expect(body.has("fotos")).toBe(false);
+    request.flush(null);
   });
 });

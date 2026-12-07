@@ -24,12 +24,18 @@ export class Anuncio {
       this.rascunho.limpar();
       void this.router.navigate([], { queryParams: {}, replaceUrl: true });
     }
-    this.dados = { ...clonar(this.rascunho.anuncio()), fotos: this.rascunho.anuncio().fotos };
+    this.dados = {
+      ...clonar(this.rascunho.anuncio()),
+      fotos: this.rascunho.anuncio().fotos,
+      arquivosFotos: this.rascunho.anuncio().arquivosFotos,
+    };
   }
 
   sincronizar(): void {
-    const { titulo, condicao, descricao, preco, fotos } = this.dados;
-    this.rascunho.atualizar((a) => Object.assign(a, { titulo, condicao, descricao, preco, fotos }));
+    const { titulo, condicao, descricao, preco, fotos, arquivosFotos } = this.dados;
+    this.rascunho.atualizar((a) =>
+      Object.assign(a, { titulo, condicao, descricao, preco, fotos, arquivosFotos }),
+    );
   }
 
   avancar(form: NgForm): void {

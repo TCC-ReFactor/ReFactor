@@ -6,6 +6,8 @@ import { AuthService } from "./auth.service";
 
 export interface UserProfile {
   id: number | string;
+  organizationImage?: string | null;
+  id_organizacao?: { imagem?: string | null } | number | null;
   login?: string;
   nome?: string;
   cargo?: string;
@@ -38,6 +40,8 @@ export type UpdateProfileRequest = Pick<
 
 interface ProfileResponse {
   result: UserProfile;
+  responsible?: UserProfile;
+  organization?: { imagem?: string | null } | null;
 }
 
 interface ApiAnnouncement {
@@ -77,15 +81,40 @@ export class AccountService {
         apiUrl(this.apiConfig, `${endpoint}/${encodeURIComponent(responsibleId)}`),
       )
       .pipe(
-        map(({ result }) => ({
-          ...result,
-          login:
-            result.login ??
-            (String(responsibleId) === String(this.authService.getResponsibleId())
-              ? this.authService.getLogin() ?? undefined
-              : undefined),
-        })),
+        map((response) => {
+          const result = response.result ?? response.responsible;
+          if (!result) throw new Error("A API não retornou os dados do responsável.");
+
+          const organization = result.id_organizacao;
+          const organizationImage =
+            response.organization?.imagem ??
+            (typeof organization === "object" ? organization?.imagem : undefined) ??
+            result.organizationImage;
+
+          return {
+            ...result,
+            organizationImage,
+            login:
+              result.login ??
+              (String(responsibleId) === String(this.authService.getResponsibleId())
+                ? this.authService.getLogin() ?? undefined
+                : undefined),
+          };
+        }),
       );
+  }
+
+  updateOrganizationImage(
+    responsibleId: number | string,
+    image: File,
+  ): Observable<{ imagem: string }> {
+    const endpoint = this.apiConfig.endpoints.organizationImage.replace(/\/$/, "");
+    const formData = new FormData();
+    formData.append("imagem", image, image.name);
+    return this.http.put<{ imagem: string }>(
+      apiUrl(this.apiConfig, `${endpoint}/${encodeURIComponent(responsibleId)}`),
+      formData,
+    );
   }
 
   /** Salva os dados do responsável; a senha só é devolvida no request, nunca no perfil local. */

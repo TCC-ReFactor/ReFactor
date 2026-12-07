@@ -26,6 +26,7 @@ export class Perfil implements OnInit {
   isLoading = true;
   isOwnProfile = false;
   foto: string | null = null;
+  salvandoFoto = false;
   imageError = "";
 
   /** Edição dos dados do responsável. */
@@ -82,6 +83,7 @@ export class Perfil implements OnInit {
       next: (result: { profile: UserProfile; ads: UserAd[] }) => {
         const { profile, ads } = result;
         this.profile = profile;
+        this.foto = profile.organizationImage ?? null;
         this.ads = ads;
         this.isLoading = false;
         // O app roda sem zone.js: sem isto a tela só atualizaria no próximo clique/evento.
@@ -270,12 +272,6 @@ export class Perfil implements OnInit {
   }
 
   selecionarFoto(event: Event): void {
-    this.lerImagem(event, (imagem) => {
-      this.foto = imagem;
-    });
-  }
-
-  private lerImagem(event: Event, aoCarregar: (imagem: string) => void): void {
     const input = event.target;
     if (!(input instanceof HTMLInputElement)) {
       this.imageError = "Não foi possível selecionar a imagem.";
@@ -295,21 +291,33 @@ export class Perfil implements OnInit {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result !== "string") {
-        this.imageError = "Não foi possível carregar a imagem selecionada.";
-        this.cdr.markForCheck();
-        return;
-      }
+    const responsibleId = this.authService.getResponsibleId();
+    if (
+      this.salvandoFoto ||
+      !this.isOwnProfile ||
+      !this.profile ||
+      responsibleId === null ||
+      String(this.profile.id) !== String(responsibleId)
+    ) {
+      this.imageError = "Não foi possível identificar o responsável pela imagem.";
+      this.cdr.markForCheck();
+      return;
+    }
 
-      aoCarregar(reader.result);
-      this.cdr.markForCheck();
-    };
-    reader.onerror = () => {
-      this.imageError = "Ocorreu um erro ao ler a imagem. Tente novamente.";
-      this.cdr.markForCheck();
-    };
-    reader.readAsDataURL(arquivo);
+    this.imageError = "";
+    this.salvandoFoto = true;
+    this.accountService.updateOrganizationImage(responsibleId, arquivo).subscribe({
+      next: (result) => {
+        this.foto = result.imagem;
+        this.salvandoFoto = false;
+        this.cdr.markForCheck();
+      },
+      error: (error: unknown) => {
+        console.error("Erro ao atualizar imagem da organização:", error);
+        this.imageError = "Não foi possível atualizar a foto. Tente novamente.";
+        this.salvandoFoto = false;
+        this.cdr.markForCheck();
+      },
+    });
   }
 }

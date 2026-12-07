@@ -39,6 +39,7 @@ export interface AnuncioForm {
   descricao: string;
   preco: number | null;
   fotos: string[];
+  arquivosFotos: Array<File | null>;
   lote: LoteForm;
 }
 
@@ -151,6 +152,7 @@ export function novoAnuncio(): AnuncioForm {
     descricao: "",
     preco: null,
     fotos: [],
+    arquivosFotos: [],
     lote: { titulo: "", condicao: "", observacoes: "", itens: [] },
   };
 }

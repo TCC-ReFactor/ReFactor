@@ -3,7 +3,7 @@ import { FormsModule } from "@angular/forms";
 import { AnuncioForm, CONDICOES } from "../anuncio.model";
 import { CamposBase, FORM_DA_PAGINA } from "./campos-base";
 
-const MAX_FOTOS = 6;
+const MAX_FOTOS = 3;
 const MAX_BYTES = 3 * 1024 * 1024;
 
 @Component({
@@ -50,12 +50,14 @@ const MAX_BYTES = 3 * 1024 * 1024;
             @for (foto of dados.fotos; track $index) {
               <div class="fotos__miniatura">
                 <img [src]="foto" [alt]="'Foto ' + ($index + 1)" />
-                <button class="fotos__remover" type="button" (click)="removerFoto($index)"
-                  [attr.aria-label]="'Remover foto ' + ($index + 1)">
-                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
-                  </svg>
-                </button>
+                @if (dados.arquivosFotos[$index]) {
+                  <button class="fotos__remover" type="button" (click)="removerFoto($index)"
+                    [attr.aria-label]="'Remover foto ' + ($index + 1)">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+                    </svg>
+                  </button>
+                }
               </div>
             }
           </div>
@@ -152,6 +154,7 @@ export class AnuncioCampos extends CamposBase {
       leitor.onload = () => {
         if (typeof leitor.result === "string") {
           this.dados.fotos = [...this.dados.fotos, leitor.result];
+          this.dados.arquivosFotos = [...this.dados.arquivosFotos, arquivo];
           this.mudou.emit();
           this.cdr.markForCheck();
         }
@@ -165,6 +168,7 @@ export class AnuncioCampos extends CamposBase {
 
   removerFoto(indice: number): void {
     this.dados.fotos = this.dados.fotos.filter((_, i) => i !== indice);
+    this.dados.arquivosFotos = this.dados.arquivosFotos.filter((_, i) => i !== indice);
     this.mudou.emit();
   }
 }

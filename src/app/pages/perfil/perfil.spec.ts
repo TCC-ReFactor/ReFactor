@@ -15,6 +15,7 @@ describe("Perfil", () => {
   let profileUpdates: UpdateProfileRequest[];
   let updatedLogins: string[];
   let deletedAds: Array<{ id: string | number; responsibleId: string | number }>;
+  let uploadedOrganizationImages: Array<{ id: number | string; image: File }>;
 
   beforeEach(async () => {
     requestedIds = [];
@@ -22,6 +23,7 @@ describe("Perfil", () => {
     profileUpdates = [];
     updatedLogins = [];
     deletedAds = [];
+    uploadedOrganizationImages = [];
     await TestBed.configureTestingModule({
       imports: [Perfil],
       providers: [
@@ -35,7 +37,12 @@ describe("Perfil", () => {
           useValue: {
             getMyProfile: (id: number | string) => {
               requestedIds.push(id);
-              return of({ id, login: "usuario-teste", nome: "Usuário teste" });
+              return of({
+                id,
+                login: "usuario-teste",
+                nome: "Usuário teste",
+                organizationImage: "https://images.example/org.png",
+              });
             },
             getMyAds: (id: number | string) => {
               requestedIds.push(id);
@@ -55,6 +62,10 @@ describe("Perfil", () => {
             deleteMyAd: (id: string | number, responsibleId: string | number) => {
               deletedAds.push({ id, responsibleId });
               return of(null);
+            },
+            updateOrganizationImage: (id: number | string, image: File) => {
+              uploadedOrganizationImages.push({ id, image });
+              return of({ imagem: "https://images.example/new-org.png" });
             },
           },
         },
@@ -100,6 +111,19 @@ describe("Perfil", () => {
     expect(editLink.textContent).toContain("Editar anúncio");
     expect(editLink.getAttribute("href")).toBe("/anuncios/anuncio-teste/editar");
     expect(deleteButton).toBeTruthy();
+  });
+
+  it("loads and updates the persisted profile image", () => {
+    const image = new File(["image"], "organization.png", { type: "image/png" });
+    const input = document.createElement("input");
+    input.type = "file";
+    Object.defineProperty(input, "files", { value: [image] });
+
+    expect(component.foto).toBe("https://images.example/org.png");
+    component.selecionarFoto({ target: input } as unknown as Event);
+
+    expect(uploadedOrganizationImages).toEqual([{ id: 15, image }]);
+    expect(component.foto).toBe("https://images.example/new-org.png");
   });
 
   it("deletes an own ad after confirmation and removes it from the profile", () => {
