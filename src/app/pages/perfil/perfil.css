@@ -383,21 +383,25 @@
 }
 
 .anuncio__excluir {
-  border: 1.5px solid #a12121;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  border: 1.5px solid #b4232f;
   border-radius: 999px;
   padding: 0.55rem 0.9rem;
-  background: transparent;
-  color: #a12121;
+  background: #b4232f;
+  color: #fff;
   font: inherit;
   font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background var(--transicao), color var(--transicao);
+  transition: background var(--transicao), border-color var(--transicao);
 }
 
 .anuncio__excluir:hover:not(:disabled) {
-  background: #a12121;
-  color: var(--branco);
+  border-color: #8f1d27;
+  background: #8f1d27;
 }
 
 .anuncio__excluir:disabled {
@@ -494,13 +498,14 @@
 }
 
 :host(.escuro) .anuncio__excluir {
-  border-color: #ff9b9b;
-  color: #ffb4b4;
+  border-color: #ffb4b4;
+  background: #ffb4b4;
+  color: #3b0808;
 }
 
 :host(.escuro) .anuncio__excluir:hover:not(:disabled) {
-  background: #a12121;
-  color: var(--branco);
+  border-color: #ffc7c7;
+  background: #ffc7c7;
 }
 
 /* =========== Tema, editar e compartilhar perfil =========== */

@@ -10,7 +10,7 @@
         <path d="M21 21l-4.3-4.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
       </svg>
       <input class="search-form__input" type="search" name="search" [ngModel]="searchTerm()"
-        (ngModelChange)="searchTerm.set($event)" placeholder="Pesquisar anúncios..." aria-label="Pesquisar anúncios" />
+        (ngModelChange)="atualizarBusca($event)" placeholder="Pesquisar anúncios..." aria-label="Pesquisar anúncios" />
     </form>
 
     <div class="site-header__actions">
@@ -60,7 +60,7 @@
           </div>
         } @else {
           <ul class="ad-list">
-            @for (ad of filteredAds(); track ad.id) {
+            @for (ad of paginatedAds(); track ad.id) {
               <li class="ad-card">
                 <a class="ad-card__thumbnail" [routerLink]="['/ad-detail', ad.id]"
                   [attr.aria-label]="'Ver anúncio: ' + ad.title">
@@ -110,10 +110,28 @@
           }
           @if (loadingAds()) {
             <p class="ad-list__empty" role="status">Carregando mais anúncios...</p>
-          } @else if (hasMoreAds() && !feedError()) {
-            <button class="btn btn--primary" type="button" (click)="carregarMaisAnuncios()">
-              Carregar mais anúncios
-            </button>
+          }
+          @if (ads().length > 0 && (totalPages() > 1 || hasMoreAds())) {
+            <nav class="ad-pagination" aria-label="Paginação dos anúncios">
+              <button class="ad-pagination__button ad-pagination__button--nav" type="button"
+                (click)="irParaPagina(currentPage() - 1)"
+                [disabled]="currentPage() === 1 || loadingAds()">
+                Anterior
+              </button>
+              @for (pageNumber of pageNumbers(); track pageNumber) {
+                <button class="ad-pagination__button" type="button" (click)="irParaPagina(pageNumber)"
+                  [class.ad-pagination__button--atual]="currentPage() === pageNumber"
+                  [attr.aria-current]="currentPage() === pageNumber ? 'page' : null"
+                  [attr.aria-label]="'Página ' + pageNumber" [disabled]="loadingAds()">
+                  {{ pageNumber }}
+                </button>
+              }
+              <button class="ad-pagination__button ad-pagination__button--nav" type="button"
+                (click)="irParaPagina(currentPage() + 1)"
+                [disabled]="loadingAds() || (!hasMoreAds() && currentPage() >= totalPages())">
+                Próxima
+              </button>
+            </nav>
           }
         }
       </section>
@@ -129,7 +147,7 @@
           </summary>
           <div class="filter-group__body">
             <select class="filter-group__select" aria-label="Ordenar anúncios por" [ngModel]="sortOrder()"
-              (ngModelChange)="sortOrder.set($event)">
+              (ngModelChange)="atualizarOrdenacao($event)">
               <option value="relevantes">Mais relevantes</option>
               <option value="recentes">Mais recentes</option>
               <option value="antigos">Mais antigos</option>
@@ -147,7 +165,7 @@
           </summary>
           <div class="filter-group__body">
             <select class="filter-group__select" aria-label="Ordenar por preço" [ngModel]="priceOrder()"
-              (ngModelChange)="priceOrder.set($event)" [disabled]="!hasPricedAds()">
+              (ngModelChange)="atualizarOrdenacaoPreco($event)" [disabled]="!hasPricedAds()">
               <option value="padrao">Padrão</option>
               <option value="decrescente">Decrescente</option>
               <option value="crescente">Crescente</option>

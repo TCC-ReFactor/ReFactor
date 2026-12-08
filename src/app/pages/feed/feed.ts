@@ -61,6 +61,7 @@ export class Feed implements OnInit {
   readonly searchTerm = signal(this.route.snapshot.queryParamMap.get("q") ?? "");
   readonly sortOrder = signal<AdSortOrder>("relevantes");
   readonly priceOrder = signal<PriceSortOrder>("padrao");
+  readonly currentPage = signal(1);
   readonly selectedCategories = signal(new Set<AdCategory>(this.categories.map(({ value }) => value)));
   readonly selectedConditions = signal(new Set<AdCondition>(this.conditions.map(({ value }) => value)));
   private page = 1;
@@ -97,6 +98,19 @@ export class Feed implements OnInit {
     }
     return sorted;
   });
+  readonly totalPages = computed(() =>
+    Math.ceil(this.filteredAds().length / TAMANHO_PAGINA_FEED),
+  );
+  readonly paginatedAds = computed(() => {
+    const inicio = (this.currentPage() - 1) * TAMANHO_PAGINA_FEED;
+    return this.filteredAds().slice(inicio, inicio + TAMANHO_PAGINA_FEED);
+  });
+  readonly pageNumbers = computed(() => {
+    const quantidade = Math.max(1, this.totalPages());
+    const inicio = Math.max(1, Math.min(this.currentPage() - 2, quantidade - 4));
+    const fim = Math.min(quantidade, inicio + 4);
+    return Array.from({ length: fim - inicio + 1 }, (_, indice) => inicio + indice);
+  });
 
   formatBRL = formatBRL;
   initials = initials;
@@ -105,7 +119,7 @@ export class Feed implements OnInit {
     this.carregarMaisAnuncios();
   }
 
-  carregarMaisAnuncios(): void {
+  carregarMaisAnuncios(aoCarregar?: () => void): void {
     if (this.loadingAds() || !this.hasMoreAds()) return;
 
     this.loadingAds.set(true);
@@ -120,6 +134,7 @@ export class Feed implements OnInit {
         this.hasMoreAds.set(pagina.result.length === TAMANHO_PAGINA_FEED);
         this.page += 1;
         this.loadingAds.set(false);
+        aoCarregar?.();
       },
       error: (error: unknown) => {
         console.error("Não foi possível carregar os anúncios do feed.", error);
@@ -129,12 +144,40 @@ export class Feed implements OnInit {
     });
   }
 
+  irParaPagina(pagina: number): void {
+    if (!Number.isInteger(pagina) || pagina < 1 || this.loadingAds()) return;
+    if (pagina <= this.totalPages()) {
+      this.currentPage.set(pagina);
+      return;
+    }
+    if (pagina !== this.totalPages() + 1 || !this.hasMoreAds()) return;
+    this.carregarMaisAnuncios(() => {
+      if (pagina <= this.totalPages()) this.currentPage.set(pagina);
+    });
+  }
+
+  atualizarBusca(termo: string): void {
+    this.searchTerm.set(termo);
+    this.currentPage.set(1);
+  }
+
+  atualizarOrdenacao(ordem: AdSortOrder): void {
+    this.sortOrder.set(ordem);
+    this.currentPage.set(1);
+  }
+
+  atualizarOrdenacaoPreco(ordem: PriceSortOrder): void {
+    this.priceOrder.set(ordem);
+    this.currentPage.set(1);
+  }
+
   toggleCategory(category: AdCategory, checked: boolean): void {
     this.selectedCategories.update((selected) => {
       const updated = new Set(selected);
       checked ? updated.add(category) : updated.delete(category);
       return updated;
     });
+    this.currentPage.set(1);
   }
 
   updateCategory(category: AdCategory, event: Event): void {
@@ -147,6 +190,7 @@ export class Feed implements OnInit {
       checked ? updated.add(condition) : updated.delete(condition);
       return updated;
     });
+    this.currentPage.set(1);
   }
 
   updateCondition(condition: AdCondition, event: Event): void {

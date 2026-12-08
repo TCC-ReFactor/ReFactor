@@ -216,6 +216,59 @@ img {
   border-radius: var(--raio-lg);
 }
 
+.ad-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 1.5rem;
+}
+
+.ad-pagination__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--cinza-claro);
+  border-radius: var(--raio-sm);
+  background: var(--branco);
+  color: var(--verde-900);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--transicao), border-color var(--transicao), color var(--transicao);
+}
+
+.ad-pagination__button:hover:not(:disabled) {
+  border-color: var(--verde-700);
+  background: var(--verde-100);
+}
+
+.ad-pagination__button--atual,
+.ad-pagination__button--atual:hover:not(:disabled) {
+  border-color: var(--verde-700);
+  background: var(--verde-700);
+  color: var(--branco);
+}
+
+.ad-pagination__button--nav {
+  padding-inline: 0.9rem;
+}
+
+.ad-pagination__button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ad-pagination__button:focus-visible {
+  outline: 3px solid var(--verde-500);
+  outline-offset: 2px;
+}
+
 /* ----- Sidebar de filtros ----- */
 
 .feed-sidebar {
@@ -861,6 +914,23 @@ img {
 
 .marketplace--escuro .btn--primary:hover {
   background: var(--verde-400);
+}
+
+.marketplace--escuro .ad-pagination__button {
+  border-color: var(--market-mid);
+  background: var(--market-dark);
+  color: var(--market-text);
+}
+
+.marketplace--escuro .ad-pagination__button:hover:not(:disabled) {
+  background: var(--market-mid);
+}
+
+.marketplace--escuro .ad-pagination__button--atual,
+.marketplace--escuro .ad-pagination__button--atual:hover:not(:disabled) {
+  border-color: var(--market-green);
+  background: var(--market-green);
+  color: #000;
 }
 
 .marketplace--escuro .btn--share {
